@@ -19,7 +19,7 @@ COPY artifacts/api-server/package.json ./artifacts/api-server/
 COPY artifacts/lager/package.json ./artifacts/lager/
 
 # Install all dependencies
-RUN pnpm install --frozen-lockfile --allow-builds=esbuild
+RUN pnpm install --frozen-lockfile
 
 # Copy source
 COPY lib/ ./lib/
