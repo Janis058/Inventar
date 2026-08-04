@@ -1,0 +1,384 @@
+openapi: "3.1.0"
+info:
+  title: Api
+  version: "1.0.0"
+servers:
+  - url: /api
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /boxes:
+    get:
+      operationId: listBoxes
+      summary: List all boxes with tool counts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoxSummary"
+    post:
+      operationId: createBox
+      summary: Create a new box
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoxInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Box"
+
+  /boxes/{id}:
+    get:
+      operationId: getBox
+      summary: Get a box with all its tools
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoxDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBox
+      summary: Update a box
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoxUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Box"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteBox
+      summary: Delete a box
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: No content
+        "404":
+          description: Not found
+
+  /tools:
+    get:
+      operationId: listTools
+      summary: List all tools, optionally filtered by boxId
+      parameters:
+        - in: query
+          name: boxId
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tool"
+    post:
+      operationId: createTool
+      summary: Create a new tool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToolInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tool"
+
+  /tools/search:
+    get:
+      operationId: searchTools
+      summary: Live-search tools by name
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ToolSearchResult"
+
+  /tools/{id}:
+    get:
+      operationId: getTool
+      summary: Get a single tool
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tool"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTool
+      summary: Update a tool (rename, move to another box, update notes)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToolUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tool"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTool
+      summary: Delete a tool
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: No content
+        "404":
+          description: Not found
+
+  /stats:
+    get:
+      operationId: getStats
+      summary: Get overall inventory statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    Box:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    BoxSummary:
+      type: object
+      required: [id, name, toolCount, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        toolCount:
+          type: integer
+        createdAt:
+          type: string
+
+    BoxDetail:
+      type: object
+      required: [id, name, createdAt, tools]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        tools:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tool"
+
+    BoxInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    BoxUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    Tool:
+      type: object
+      required: [id, nummer, name, boxId, createdAt]
+      properties:
+        id:
+          type: integer
+        nummer:
+          type: integer
+          description: Unique 5-digit tool number (10000–99999)
+        name:
+          type: string
+        boxId:
+          type: integer
+        boxName:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ToolInput:
+      type: object
+      required: [name, boxId]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        boxId:
+          type: integer
+        notes:
+          type: string
+
+    ToolUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        boxId:
+          type: integer
+        notes:
+          type: string
+
+    ToolSearchResult:
+      type: object
+      required: [id, nummer, name, boxId, boxName, createdAt]
+      properties:
+        id:
+          type: integer
+        nummer:
+          type: integer
+          description: Unique 5-digit tool number (10000–99999)
+        name:
+          type: string
+        boxId:
+          type: integer
+        boxName:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    Stats:
+      type: object
+      required: [totalBoxes, totalTools, recentTools]
+      properties:
+        totalBoxes:
+          type: integer
+        totalTools:
+          type: integer
+        recentTools:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tool"

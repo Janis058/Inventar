@@ -1,0 +1,11 @@
+{
+  "name": "@workspace/api-spec",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "codegen": "orval --config ./orval.config.ts && node --input-type=module -e \"import { readFileSync, writeFileSync } from 'fs'; const f='../../lib/api-zod/src/generated/api.ts'; writeFileSync(f, readFileSync(f,'utf8').replace(\\\"import * as zod from 'zod'\\\", \\\"import * as zod from 'zod/v4'\\\"));\" && pnpm -w run typecheck:libs"
+  },
+  "devDependencies": {
+    "orval": "^8.23.0"
+  }
+}

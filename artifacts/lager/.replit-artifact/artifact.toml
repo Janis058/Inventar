@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Lagerinventar"
+version = "1.0.0"
+id = "artifacts/lager"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23583
+
+[services.development]
+run = "pnpm --filter @workspace/lager run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lager", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/lager/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23583"
+BASE_PATH = "/"

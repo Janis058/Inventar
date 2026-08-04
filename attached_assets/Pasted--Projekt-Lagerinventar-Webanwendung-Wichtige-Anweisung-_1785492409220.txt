@@ -1,0 +1,217 @@
+# Projekt: Lagerinventar-Webanwendung
+
+## Wichtige Anweisung an den Replit Agent
+
+**Arbeite möglichst Credit-sparend.** Vermeide unnötige Agent-Schritte, Endlosschleifen oder wiederholte Änderungen an denselben Dateien. Plane die Architektur zuerst und führe anschließend möglichst wenige, dafür größere und durchdachte Änderungen durch. Verwende nur die Bibliotheken und Abhängigkeiten, die wirklich benötigt werden. Installiere keine unnötigen Pakete und führe keine überflüssigen Tests oder Refactorings durch. Das Ziel ist ein vollständig funktionierendes Projekt bei möglichst geringem Credit-Verbrauch.
+
+---
+
+## Ziel
+
+Erstelle eine moderne, responsive Webanwendung zur Verwaltung eines Werkzeuglagers.
+
+Die Website dient als Inventarverwaltung für Werkzeuge, die in verschiedenen Kisten gelagert werden. Die Anwendung soll schnell, übersichtlich und einfach zu bedienen sein und vollständig lokal in einem Docker-Container betrieben werden können.
+
+---
+
+# Funktionen
+
+Die Anwendung soll aus zwei Hauptbereichen bestehen:
+
+## 1. Startseite (Kistenübersicht)
+
+Die Startseite soll **sehr übersichtlich** sein und einen schnellen Überblick über alle vorhandenen Kisten bieten.
+
+Es sollen **keine Werkzeugdetails** direkt auf der Startseite angezeigt werden.
+
+Stattdessen werden ausschließlich alle Kisten als moderne Karten (Cards/Kacheln) dargestellt.
+
+Jede Karte zeigt lediglich:
+
+* Kistennummer oder Kistenname
+* Anzahl der enthaltenen Werkzeuge
+* optional ein kleines Icon oder Vorschaubild
+
+Die Karten sollen in einem modernen Grid-Layout angeordnet sein und sich einfach durchsuchen oder filtern lassen.
+
+### Wichtig
+
+**Erst wenn der Benutzer auf eine Kisten-Karte klickt**, öffnet sich eine Detailansicht dieser Kiste.
+
+Dadurch bleibt die Startseite aufgeräumt und leicht verständlich.
+
+---
+
+## 2. Detailansicht einer Kiste
+
+Nach dem Anklicken einer Kiste wird deren vollständiger Inhalt angezeigt.
+
+Für jedes Werkzeug sollen mindestens folgende Informationen sichtbar sein:
+
+* Produktbild
+* Produktname
+* Kistennummer
+* Platz für weitere Informationen, die später problemlos ergänzt werden können
+
+Die Detailansicht soll modern gestaltet sein und eine einfache Navigation zurück zur Kistenübersicht ermöglichen.
+
+---
+
+## 3. Suchfunktion
+
+Zusätzlich zur Kistenübersicht soll es eine globale Suchfunktion geben.
+
+Die Suche soll:
+
+* bereits während der Eingabe filtern (Live-Suche)
+* nach Produktnamen suchen
+* das Produktbild anzeigen
+* anzeigen, in welcher Kiste sich das Werkzeug befindet
+* einen Klick auf das Suchergebnis ermöglichen, wodurch direkt die Detailansicht der entsprechenden Kiste geöffnet wird
+
+---
+
+# Datenquelle
+
+Ich werde später eine Excel-Datei (.xlsx) bereitstellen.
+
+Diese enthält für jedes Werkzeug:
+
+* Produktname
+* Produktbild
+* aktuelle Kistennummer
+
+Die Anwendung soll so aufgebaut sein, dass diese Excel-Datei unkompliziert importiert werden kann und alle Daten automatisch in die Datenbank übernommen werden.
+
+Zusätzlich soll der Import später problemlos erneut durchgeführt werden können, falls sich Daten ändern.
+
+---
+
+# Design
+
+Das Design soll modern, professionell und minimalistisch sein.
+
+Anforderungen:
+
+* modernes UI
+* responsive für Desktop, Tablet und Smartphone
+* aufgeräumtes Layout
+* angenehme Farben
+* sanfte Animationen
+* schnelle Ladezeiten
+* intuitive Bedienung
+* Fokus auf Übersichtlichkeit
+
+Das Erscheinungsbild soll hochwertig wirken und sich an modernen Webanwendungen orientieren.
+
+---
+
+# Datenbank
+
+Verwende eine lokale Datenbank.
+
+Anforderungen:
+
+* keine Cloud
+* keine externe Datenbank
+* nicht verschlüsselt
+* für Menschen leicht nachvollziehbar
+* einfach zu sichern
+* lokal gespeichert
+
+Bevorzugt **SQLite**, da sie ideal für lokale Anwendungen geeignet ist und nur aus einer einzigen Datei besteht.
+
+---
+
+# Technische Umsetzung
+
+Verwende moderne Technologien, die sich gut für Docker eignen.
+
+Bevorzugter Stack:
+
+* React + Vite
+* Node.js + Express
+* SQLite
+
+Falls eine andere Technologie sinnvoller ist, darf sie verwendet werden, solange sie einfach wartbar und Docker-kompatibel ist.
+
+---
+
+# Docker
+
+Bereite das Projekt vollständig für den lokalen Docker-Betrieb vor.
+
+Das Projekt muss folgende Dateien enthalten:
+
+* Dockerfile
+* docker-compose.yml
+* .dockerignore
+* .env.example
+* README.md mit vollständiger Installationsanleitung
+
+Alle Konfigurationen sollen über Umgebungsvariablen erfolgen.
+
+Die Anwendung muss anschließend ausschließlich mit folgendem Befehl startbar sein:
+
+```bash
+docker compose up -d --build
+```
+
+Nach dem Start soll die Website direkt lokal erreichbar sein.
+
+---
+
+# Projektstruktur
+
+Der Code soll:
+
+* sauber strukturiert sein
+* logisch aufgebaut sein
+* gut kommentiert sein
+* leicht wartbar sein
+* einfach erweiterbar sein
+
+Verwende eine sinnvolle Ordnerstruktur.
+
+---
+
+# Weitere Funktionen
+
+Die Anwendung soll bereits folgende Möglichkeiten vorbereiten:
+
+* neue Werkzeuge hinzufügen
+* neue Kisten hinzufügen
+* Werkzeuge zwischen Kisten verschieben
+* Excel-Dateien importieren
+* Produktbilder lokal speichern
+* Produktbilder lokal anzeigen
+* einfache Datensicherung der Datenbank
+
+---
+
+# Wichtige Anforderungen
+
+* Keine Cloud-Dienste verwenden.
+* Keine externen APIs verwenden, sofern sie nicht zwingend notwendig sind.
+* Alle Daten sollen ausschließlich lokal gespeichert werden.
+* Das Projekt soll vollständig offline funktionieren.
+* Die Anwendung soll performant und leicht verständlich sein.
+* Die Benutzeroberfläche soll modern und intuitiv sein.
+* Alle bestehenden Funktionen müssen erhalten bleiben.
+* Der Code soll produktionsreif und gut wartbar sein.
+
+---
+
+# Endergebnis
+
+Ich möchte ein vollständig lauffähiges Projekt erhalten, das ohne Änderungen lokal gestartet werden kann.
+
+Das Projekt soll exportierbar sein und nach dem Export sofort mit
+
+```bash
+docker compose up -d --build
+```
+
+funktionieren.
+
+Es soll alle benötigten Dateien enthalten und ohne weitere Anpassungen einsatzbereit sein.
