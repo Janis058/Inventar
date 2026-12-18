@@ -1,27 +1,127 @@
 # Lagerinventar · Version 2.1
 
-Mit Lagerinventar lassen sich Werkzeuge in Kisten organisieren, per Name oder Nummer suchen und mit Bildern und Notizen ergänzen. Bei einer Ausleihe zeigt die App an, wer das Werkzeug seit wann verwendet.
+**Wo liegt die Zange und wer hat den Akkuschrauber?** Lagerinventar organisiert Werkzeuge in Kisten. Du findest ein Werkzeug über seinen Namen oder seine fünfstellige Nummer und siehst, wer es seit wann verwendet. Die App läuft im Browser. Dein Docker-Server speichert den Bestand in SQLite und die Fotos als Dateien.
 
-## Start mit Docker Compose
+[Installation](#installation) · [Bedienung](#bedienung) · [Sicherungen und Exporte](#sicherungen-und-exporte) · [Excel-Import](#excel-import) · [Bilder](#bilder) · [Fehlerhilfe](#fehlerhilfe)
 
-Für eine neue Installation mit Docker Compose v2 im Projektordner ausführen.
+> [!IMPORTANT]
+> **Du hast bereits einen Bestand?** Lies zuerst die [Anleitung für Updates und Wiederherstellung](README_Docker.md). Ein neuer Projektordner kann auf ein leeres Datenverzeichnis zeigen. Prüfe den Speicherort, bevor du etwas importierst oder neu erfasst.
+
+## Installation
+
+Für eine neue Installation brauchst du Git, Docker und Docker Compose v2. Docker baut die Oberfläche und den Server aus dem Quellcode. Node.js und SQLite musst du dafür auf dem Host nicht separat installieren.
 
 ```sh
+git clone https://github.com/Janis058/Inventar.git
+cd Inventar
 docker compose up -d --build
+docker compose ps
 ```
 
-Die App ist unter [http://localhost:3000](http://localhost:3000) erreichbar. Der eingegebene Name dient der Zuordnung von Ausleihen. Die App hat keine Zugriffskontrolle. Betreibe sie nur in einer vertrauenswürdigen Umgebung.
+Öffne auf dem Docker-Rechner **[http://localhost:3000](http://localhost:3000)**. Auf einem anderen Gerät im selben vertrauenswürdigen Netzwerk verwendest du `http://<Servername>:3000`. Ersetze `<Servername>` durch den Namen oder die IP-Adresse deines Docker-Rechners.
 
-**Bei einem Update zuerst den bisherigen Datenordner prüfen und sichern.** Die [Docker-Anleitung](README_Docker.md) erklärt, wie du den vorhandenen Bestand beibehältst.
+Eine neue Installation mit leerem Datenordner startet mit **0 Kisten und 0 Werkzeugen**.
 
-## Datenaustausch
+> [!WARNING]
+> Version 2.1 hat keine Anmeldung oder Rollen. Wer die App erreichen kann, kann Bestände ändern, löschen und Sicherungen herunterladen. Gib die App nur für vertrauenswürdige Personen frei. Für die Nutzung auf einem einzelnen Rechner kannst du [den Zugriff auf localhost beschränken](README_Docker.md#netzwerkzugriff).
 
-Über **Daten** oben rechts lassen sich Sicherungen erstellen und Werkzeuge und Bilder übertragen.
+## Bedienung
 
-- Excel-Import und -Export verwenden die Spalten `Name`, `Kiste`, `Notizen` und `Nummer`. Beim Import sind Name und Kiste erforderlich. Der Import legt neue Einträge an. Bereits vergebene Nummern werden übersprungen. Bei abweichenden Angaben oder ungültigen Nummern zeigt die App die betroffenen Zeilen. Ohne Nummer vergleicht sie Kiste, Name und Notizen. Für mehrere identische Exemplare jeweils eine eigene fünfstellige Nummer angeben.
-- Bilder lassen sich als ZIP exportieren und über die Werkzeugnummer wieder zuordnen.
-- Unter **Sicherung herunterladen** erstellt die App ein ZIP mit einer geprüften SQLite-Kopie und allen zugeordneten Bildern. Die Namen der Ausleihenden sind enthalten. Die Datei vertraulich aufbewahren. Eine Sicherung zunächst in ein neues leeres Datenverzeichnis entpacken und getrennt testen. Die Bilder-Importfunktion ist für das separate Bilder-ZIP vorgesehen.
+### Die erste Kiste einrichten
+
+1. **Namen eingeben.** Beim ersten Öffnen fragt die App „Wie heißt du?“. Der Browser merkt sich den Namen per Cookie für ein Jahr. Bei einer Ausleihe wird er für die anderen Nutzer sichtbar.
+2. **Kiste anlegen.** Wähle **Erste Kiste anlegen** oder **Neue Kiste**. Als Namen kannst du etwa „Elektrowerkzeuge“ und als Beschreibung „Regal 2, Fach oben“ eintragen. Eindeutige Kistennamen erleichtern den Excel-Import.
+3. **Werkzeug hinzufügen.** Öffne die Kiste und tippe unten rechts auf **+**. Gib die Bezeichnung und optional eine Notiz ein. Beim Speichern erhält das Werkzeug automatisch eine eindeutige fünfstellige Nummer.
+4. **Foto ergänzen.** Tippe auf die Kamera am Werkzeug. Ein vorhandenes Bild kannst du durch Antippen vergrößern. Über die Kamera lässt es sich ersetzen.
+
+### Ein Werkzeug finden und ausleihen
+
+Gib auf der Startseite einen Teil des Namens oder der Nummer ein. Für die Nummer `48216` reicht beispielsweise `482`. Die Suche zeigt bis zu 50 Treffer. Über den Pfeil neben einem Treffer öffnest du die richtige Kiste. Das Werkzeug wird kurz hervorgehoben.
+
+| Was möchtest du tun? | So geht es |
+| --- | --- |
+| Werkzeug ausleihen | Tippe in der Suche oder in der Kiste auf den Blitz neben dem Werkzeug. |
+| Ausleihe prüfen | Unter **In Gebrauch** auf der Startseite siehst du die ausgeliehenen Werkzeuge. Name und Zeitpunkt stehen auch in der Kiste und in der Suche. |
+| Werkzeug zurückgeben | Tippe auf den aktiven Blitz. Das Werkzeug wird verfügbar und die aktuelle Zuordnung wird gelöscht. |
+| Bezeichnung oder Notizen ändern | Öffne die Kiste und wähle den Stift am Werkzeug. |
+| Werkzeug umräumen | Wähle **Verschieben** und dann die Zielkiste. Die Werkzeugnummer bleibt erhalten. |
+| Kiste umbenennen | Wähle den Stift neben dem Kistennamen. |
+
+Wenn zwei Personen dasselbe Werkzeug gleichzeitig ausleihen, übernimmt die App die erste erfolgreiche Anfrage. Das zweite Gerät erhält einen Hinweis und lädt den aktuellen Stand. Die App speichert die **aktuelle Ausleihe**. Einen Verlauf früherer Ausleihen gibt es in Version 2.1 noch nicht.
+
+> [!CAUTION]
+> Beim Löschen einer Kiste werden auch alle darin enthaltenen Werkzeuge gelöscht. Verschiebe vorher die Werkzeuge, die du behalten möchtest. Es gibt keinen Papierkorb.
+
+## Sicherungen und Exporte
+
+Öffne oben rechts **Daten**. Für einen Umzug oder vor einem Update wählst du **Sicherung herunterladen**. Die anderen beiden Downloads sind für den gezielten Austausch einzelner Daten gedacht.
+
+| Download | Inhalt | Wofür eignet er sich? |
+| --- | --- | --- |
+| **Sicherung herunterladen** | ZIP mit `lager.db` und allen zugeordneten Bildern. Enthält auch leere Kisten, Beschreibungen, Nummern, Notizen und laufende Ausleihen. | Bestand sichern, umziehen oder wiederherstellen |
+| **Excel herunterladen** | Eine Zeile pro Werkzeug mit Name, Kiste, Notizen und Nummer | Liste prüfen, ausdrucken oder neue Werkzeuge vorbereiten |
+| **Bilder als ZIP herunterladen** | Bilddateien mit der jeweiligen Werkzeugnummer als Dateinamen | Fotos gesammelt übertragen oder austauschen |
+
+**Warum zwei ZIP-Dateien?** Die Sicherung bewahrt die Verknüpfungen zwischen Datenbank und Bilddateien. Das Bilder-ZIP ordnet Fotos anhand der Werkzeugnummer einem bereits vorhandenen Bestand zu. Auch Excel und Bilder-ZIP zusammen enthalten keine laufenden Ausleihen oder leeren Kisten.
+
+Die Sicherung wird manuell erstellt. Bewahre sie außerhalb des Projektordners auf und schütze sie vor fremdem Zugriff, da sie Namen und Fotos enthalten kann. Eine vollständige Sicherung wird über den [Docker-Datenordner wiederhergestellt](README_Docker.md#wiederherstellung). **Bilder-ZIP importieren** ist ausschließlich für das separate Fotoarchiv gedacht.
+
+## Excel-Import
+
+Am einfachsten lädst du zuerst über **Daten → Excel herunterladen** eine Vorlage herunter. Die App liest das erste Tabellenblatt einer `.xlsx`- oder `.xls`-Datei. Die erste Zeile enthält die Spaltenüberschriften. Die Datei darf bis zu 50 MiB groß sein.
+
+| Name | Kiste | Notizen | Nummer |
+| --- | --- | --- | --- |
+| Seitenschneider | Handwerkzeuge | 160 mm | 48216 |
+| Seitenschneider | Handwerkzeuge | 160 mm | 48217 |
+| Wasserwaage | Messgeräte | 60 cm | |
+
+**Name** und **Kiste** sind Pflichtfelder. **Notizen** und **Nummer** sind optional. Im Beispiel bekommen die beiden baugleichen Seitenschneider eigene Nummern. Für die Wasserwaage vergibt die App automatisch eine freie Nummer. Fehlende Kisten legt sie beim Import neuer Werkzeuge an.
+
+Wähle **Daten → Excel importieren** und öffne die Datei. Das Ergebnis zeigt, wie viele Einträge hinzugefügt wurden, bereits vorhanden waren oder Fehler enthielten. Unter **Hinweise** findest du die betroffenen Zeilen.
+
+| Inhalt der Zeile | Ergebnis |
+| --- | --- |
+| Freie Nummer von `10000` bis `99999` | Die App übernimmt die Nummer für ein neues Werkzeug. |
+| Gleiche Nummer und gleiche Angaben | Das vorhandene Werkzeug bleibt unverändert. |
+| Gleiche Nummer, aber andere Angaben | Die App meldet einen Konflikt und überspringt die Zeile. |
+| Keine Nummer | Die App vergleicht Kiste, Name und Notizen. Stimmen alle drei überein, überspringt sie die Zeile. |
+| Ungültige Nummer, fehlendes Pflichtfeld oder mehrdeutige Zielkiste | Die App meldet die Zeile zur Korrektur. Andere gültige Zeilen können bereits übernommen worden sein. |
+
+Beim Vergleich ignoriert die App Groß- und Kleinschreibung sowie Leerzeichen am Anfang und Ende. **Änderungen an bestehenden Werkzeugen** nimmst du direkt in der App vor. Änderst du in einer Zeile ohne Nummer beispielsweise die Notiz, kann beim nächsten Import ein neuer Eintrag entstehen.
+
+## Bilder
+
+Für einzelne Fotos verwendest du die Kamera am Werkzeug. Die App verkleinert Fotos im Browser nach Möglichkeit auf maximal 1.024 Pixel an der längsten Seite. Der Server akzeptiert pro Einzelbild bis zu 10 MiB.
+
+Für mehrere Fotos auf einmal eignet sich das Bilder-ZIP.
+
+1. Prüfe die Werkzeugnummern im Excel-Export. Bei einer Übernahme in ein leeres Inventar importierst du zuerst die Werkzeuge mit ihren Nummern.
+2. Benenne jede Bilddatei nach der passenden Nummer, etwa `48216.jpg` oder `48217.png`. Verwende pro Werkzeug ein Bild.
+3. Packe die Bilder in ein ZIP und öffne **Daten → Bilder-ZIP importieren**.
+
+Das Bilder-ZIP darf bis zu 200 MiB groß sein. Unterstützt werden JPG, JPEG, PNG, WebP und GIF. Dateinamen ohne fünfstellige Nummer und Bilder zu unbekannten Nummern werden übersprungen. Ein passender Treffer ersetzt die bisherige Bildzuordnung. Sichere den Bestand vor einem größeren Austausch.
+
+## Fehlerhilfe
+
+| Beobachtung | Was du prüfen kannst |
+| --- | --- |
+| Die Seite öffnet sich nicht. | Prüfe im Projektordner mit `docker compose ps`, ob der Dienst läuft. Auf dem Handy verweist `localhost` auf das Handy selbst. Verwende dort die Adresse des Servers. |
+| Der Bestand wirkt nach einem Update leer. | Stoppe die App und prüfe den [eingebundenen Datenordner](README_Docker.md#datenordner). Warte mit einem Import, bis klar ist, welche Datenbank geöffnet wurde. |
+| Eine Suche liefert keinen Treffer. | Suche nach Name oder Nummer. Notizen und Kistennamen werden bei der Werkzeugsuche nicht durchsucht. |
+| Ein zweites baugleiches Werkzeug fehlt nach dem Import. | Gib jedem Exemplar eine eigene freie Nummer und prüfe die Importhinweise. |
+| Die Sicherung schlägt fehl. | Prüfe freien Speicherplatz, die zugeordneten Bilddateien und die [Containerprotokolle](README_Docker.md#betrieb). Behalte die letzte funktionierende Sicherung. |
 
 ## Entwicklung
 
-Die Oberfläche verwendet React und Vite, die API Node.js 24 und Express. SQLite speichert den Bestand. Weitere Hinweise stehen in der [Entwicklungsanleitung](README_Replit.md).
+Die Oberfläche verwendet React 19, Vite und Tailwind CSS. Die API läuft mit Node.js 24 und Express 5. SQLite speichert die Daten, Drizzle und direkte SQL-Abfragen greifen darauf zu.
+
+| Bereich | Einstieg |
+| --- | --- |
+| Oberfläche | [Startseite und Kistenansicht](artifacts/lager/src/pages/) |
+| API | [Routen für Werkzeuge, Kisten, Importe und Exporte](artifacts/api-server/src/routes/) |
+| Datenhaltung | [Initialisierung und Migrationen](lib/db/src/index.ts) · [Sicherungslogik](artifacts/api-server/src/lib/backup.ts) |
+| Betrieb | [Docker-Anleitung](README_Docker.md) · [Compose-Datei](docker-compose.yml) · [Dockerfile](Dockerfile) |
+| Tests | [Integrationstest für Version 2.1](artifacts/api-server/test/inventar.mjs) |
+
+Der Integrationstest verwendet ein temporäres Datenverzeichnis. Er prüft unter anderem gleichzeitige Ausleihen, Bild-Uploads, den Inhalt der Sicherungsdateien und wiederholte Excel-Importe. Nach Installation der Workspace-Abhängigkeiten und dem Bau der API kannst du ihn im Projektordner mit `node --test artifacts/api-server/test/inventar.mjs` ausführen.
