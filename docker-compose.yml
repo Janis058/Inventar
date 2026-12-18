@@ -1,19 +1,21 @@
 services:
-  lagerinventar:
-    build: .
-    container_name: lagerinventar
+  inventar2:
+    image: inventar2:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: Inventar
     restart: unless-stopped
     ports:
-      - "${PORT:-8080}:8080"
+      - "3000:8080"
     volumes:
-      # Persist SQLite database and uploaded images on the host
       - ./data:/app/data
     environment:
       - NODE_ENV=production
       - PORT=8080
       - DB_DIR=/app/data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/healthz"]
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8080/api/healthz', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3

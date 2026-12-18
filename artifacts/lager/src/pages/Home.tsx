@@ -13,9 +13,11 @@ import {
   useGetStats,
   useCreateBox,
   useListTools,
+  useUpdateTool,
   getListBoxesQueryKey,
   getGetStatsQueryKey,
   getSearchToolsQueryKey,
+  getListToolsQueryKey,
 } from "@workspace/api-client-react";
 
 import { Input } from "@/components/ui/input";
@@ -67,6 +69,34 @@ export default function Home() {
   const queryClient = useQueryClient();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const createBox = useCreateBox();
+  const updateTool = useUpdateTool();
+
+  const getUsername = () => {
+    const match = document.cookie.split('; ').find(r => r.startsWith('lager_username='));
+    return match ? decodeURIComponent(match.split('=')[1]) : undefined;
+  };
+
+  const formatInUseSince = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const toggleInUse = (tool: { id: number; inUse: boolean }) => {
+    const data: { inUse: boolean; inUseBy?: string } = { inUse: !tool.inUse };
+    if (!tool.inUse) data.inUseBy = getUsername();
+    updateTool.mutate({ id: tool.id, data }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListToolsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getSearchToolsQueryKey() });
+      },
+      onError: () => toast.error("Fehler beim Aktualisieren"),
+    });
+  };
+
+  const navigateToTool = (boxId: number, toolId: number) => {
+    sessionStorage.setItem("focusTool", String(toolId));
+    setLocation(`/boxes/${boxId}`);
+  };
 
   const form = useForm<BoxFormValues>({
     resolver: zodResolver(boxSchema),
@@ -129,11 +159,7 @@ export default function Home() {
               ) : searchResults && searchResults.length > 0 ? (
                 <div className="flex flex-col">
                   {searchResults.map((tool) => (
-                    <button
-                      key={tool.id}
-                      onClick={() => setLocation(`/boxes/${tool.boxId}`)}
-                      className="flex items-center gap-4 p-3 hover:bg-accent text-left transition-colors border-b last:border-0"
-                    >
+                    <div key={tool.id} className="flex items-center gap-3 p-3 border-b last:border-0 hover:bg-accent/50 transition-colors">
                       <div className="w-10 h-10 rounded bg-muted flex items-center justify-center overflow-hidden shrink-0">
                         {tool.imageUrl ? (
                           <img src={tool.imageUrl} alt={tool.name} className="w-full h-full object-cover" />
@@ -153,8 +179,23 @@ export default function Home() {
                           <span className="truncate">{tool.boxName}</span>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                    </button>
+                      {/* In-use toggle */}
+                      <button
+                        onClick={() => toggleInUse(tool)}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${tool.inUse ? "bg-primary/10 text-primary" : "text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted"}`}
+                        title={tool.inUse ? "Als verfügbar markieren" : "Als in Gebrauch markieren"}
+                      >
+                        <Zap className={`w-4 h-4 ${tool.inUse ? "fill-current" : ""}`} />
+                      </button>
+                      {/* Navigate to tool */}
+                      <button
+                        onClick={() => navigateToTool(tool.boxId, tool.id)}
+                        className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                        title="Zur Kiste navigieren"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -205,10 +246,9 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {inUseTools.map((tool) => (
-              <button
+              <div
                 key={tool.id}
-                onClick={() => setLocation(`/boxes/${tool.boxId}`)}
-                className="bg-card border-l-4 border-l-primary border rounded-lg p-3 flex items-center gap-3 hover:bg-accent/50 text-left transition-colors w-full"
+                className="bg-card border-l-4 border-l-primary border rounded-lg p-3 flex items-center gap-3"
               >
                 <div className="w-10 h-10 rounded bg-muted flex items-center justify-center overflow-hidden shrink-0">
                   {tool.imageUrl ? (
@@ -228,9 +268,30 @@ export default function Home() {
                     <Package className="w-3 h-3" />
                     <span className="truncate">{tool.boxName}</span>
                   </div>
+                  {(tool.inUseBy || tool.inUseSince) && (
+                    <div className="flex items-center gap-1 text-xs text-foreground/70 font-medium mt-0.5 truncate">
+                      <Wrench className="w-3 h-3 shrink-0" />
+                      {[tool.inUseBy, tool.inUseSince ? formatInUseSince(tool.inUseSince) : null].filter(Boolean).join(' · ')}
+                    </div>
+                  )}
                 </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-              </button>
+                {/* In-use toggle (marks as available) */}
+                <button
+                  onClick={() => toggleInUse(tool)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  title="Als verfügbar markieren"
+                >
+                  <Zap className="w-4 h-4 fill-current" />
+                </button>
+                {/* Navigate to tool in box */}
+                <button
+                  onClick={() => navigateToTool(tool.boxId!, tool.id)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  title="Zur Kiste navigieren"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             ))}
           </div>
         </section>

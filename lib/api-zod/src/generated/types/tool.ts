@@ -18,5 +18,9 @@ export interface Tool {
   /** @nullable */
   notes?: string | null;
   inUse: boolean;
+  /** @nullable */
+  inUseBy?: string | null;
+  /** @nullable */
+  inUseSince?: string | null;
   createdAt: string;
 }

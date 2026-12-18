@@ -86,6 +86,7 @@ export interface ToolSearchResult {
   boxName: string;
   /** @nullable */
   imageUrl?: string | null;
+  inUse: boolean;
   createdAt: string;
 }
 

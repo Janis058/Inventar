@@ -11,4 +11,5 @@ export interface ToolUpdate {
   boxId?: number;
   notes?: string;
   inUse?: boolean;
+  inUseBy?: string;
 }

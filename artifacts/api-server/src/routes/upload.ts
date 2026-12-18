@@ -30,6 +30,16 @@ const uploadImage = multer({
   },
 });
 
+// ── Unique 5-digit tool number generator ──────────────────────────────────────
+function generateNummer(): number {
+  for (let i = 0; i < 200; i++) {
+    const n = Math.floor(Math.random() * 90000) + 10000;
+    const existing = sqlite.prepare(`SELECT id FROM tools WHERE nummer = ?`).get(n);
+    if (!existing) return n;
+  }
+  throw new Error("Konnte keine eindeutige Werkzeugnummer generieren");
+}
+
 // ── Excel import (temp memory storage) ────────────────────────────────────────
 const xlsxUpload = multer({
   storage: multer.memoryStorage(),
@@ -156,11 +166,22 @@ router.post(
         const notes = row["Notizen"] ?? row["notes"] ?? row["Notes"];
         const now = new Date().toISOString();
 
+        // Use the Nummer from the Excel if present and not already taken, otherwise generate a new one
+        const rawNummer = row["Nummer"] ?? row["nummer"];
+        const parsedNummer = rawNummer != null ? parseInt(String(rawNummer), 10) : NaN;
+        const nummerFromExcel = !isNaN(parsedNummer) && parsedNummer >= 10000 && parsedNummer <= 99999
+          ? parsedNummer
+          : null;
+        const nummerTaken = nummerFromExcel != null
+          ? !!sqlite.prepare(`SELECT id FROM tools WHERE nummer = ?`).get(nummerFromExcel)
+          : true;
+        const nummer = (!nummerTaken && nummerFromExcel != null) ? nummerFromExcel : generateNummer();
+
         sqlite
           .prepare(
-            `INSERT INTO tools (name, box_id, notes, created_at) VALUES (?, ?, ?, ?)`,
+            `INSERT INTO tools (name, box_id, notes, nummer, created_at) VALUES (?, ?, ?, ?, ?)`,
           )
-          .run(name, box.id, notes != null ? String(notes) : null, now);
+          .run(name, box.id, notes != null ? String(notes) : null, nummer, now);
 
         imported++;
       } catch (err) {

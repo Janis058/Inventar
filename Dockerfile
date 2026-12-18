@@ -1,8 +1,9 @@
 # ── Build stage ────────────────────────────────────────────────────────────────
-FROM node:24-alpine AS builder
+# node:24-slim (Debian/glibc) matches the Replit environment, so the same
+# pnpm overrides apply in both places — no musl/Alpine incompatibilities.
+FROM node:24-slim AS builder
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@10.17.1 --activate
+RUN corepack enable && corepack prepare pnpm@10.11.0 --activate
 
 WORKDIR /app
 
@@ -38,7 +39,7 @@ RUN pnpm run build
 
 # ── Runtime stage ───────────────────────────────────────────────────────────────
 # esbuild bundles everything — the runtime image needs no node_modules at all.
-FROM node:24-alpine AS runtime
+FROM node:24-slim AS runtime
 
 WORKDIR /app
 

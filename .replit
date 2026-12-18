@@ -24,3 +24,6 @@ timeoutMs = 20000
 [userenv.shared]
 DB_DIR = "data"
 LOG_LEVEL = "info"
+
+[nix]
+channel = "stable-25_05"

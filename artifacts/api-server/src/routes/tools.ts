@@ -25,12 +25,16 @@ type ToolRow = {
   imageUrl: string | null;
   notes: string | null;
   inUse: number;
+  inUseBy: string | null;
+  inUseSince: string | null;
   createdAt: string;
 };
 
 const TOOL_SELECT_SQL = `
   SELECT t.id, t.nummer, t.name, t.box_id AS boxId, b.name AS boxName,
-         t.image_url AS imageUrl, t.notes, t.in_use AS inUse, t.created_at AS createdAt
+         t.image_url AS imageUrl, t.notes, t.in_use AS inUse,
+         t.in_use_by AS inUseBy, t.in_use_since AS inUseSince,
+         t.created_at AS createdAt
   FROM tools t
   LEFT JOIN boxes b ON t.box_id = b.id
 `;
@@ -116,7 +120,14 @@ router.post("/tools", async (req, res): Promise<void> => {
     .values({ ...parsed.data, nummer, createdAt: now })
     .returning();
 
-  const withBox: ToolRow = { ...tool, nummer: tool.nummer!, inUse: tool.inUse ? 1 : 0, boxName: box.name };
+  const withBox: ToolRow = {
+    ...tool,
+    nummer: tool.nummer!,
+    inUse: tool.inUse ? 1 : 0,
+    inUseBy: null,
+    inUseSince: null,
+    boxName: box.name,
+  };
   res.status(201).json(CreateToolResponse.parse(withBox));
 });
 
@@ -154,15 +165,29 @@ router.patch("/tools/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  // Extract inUseBy before passing to drizzle (not in drizzle schema)
+  const { inUseBy, ...drizzleData } = parsed.data as typeof parsed.data & { inUseBy?: string };
+
   const [updated] = await db
     .update(toolsTable)
-    .set(parsed.data)
+    .set(drizzleData)
     .where(eq(toolsTable.id, params.data.id))
     .returning();
 
   if (!updated) {
     res.status(404).json({ error: "Tool not found" });
     return;
+  }
+
+  // Set or clear in_use_by / in_use_since based on inUse toggle
+  if (drizzleData.inUse === true) {
+    sqlite
+      .prepare(`UPDATE tools SET in_use_by = ?, in_use_since = ? WHERE id = ?`)
+      .run(inUseBy ?? null, new Date().toISOString(), params.data.id);
+  } else if (drizzleData.inUse === false) {
+    sqlite
+      .prepare(`UPDATE tools SET in_use_by = NULL, in_use_since = NULL WHERE id = ?`)
+      .run(params.data.id);
   }
 
   const withBox = sqlite

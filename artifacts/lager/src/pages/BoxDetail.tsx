@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRoute, Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft, Plus, ImagePlus, Trash2, Edit2,
-  ArrowRightLeft, Loader2, Package, Wrench, Camera, Zap
+  ArrowRightLeft, Loader2, Package, Wrench, Camera, Zap, User
 } from "lucide-react";
 
 import {
@@ -80,6 +80,23 @@ export default function BoxDetail() {
   const deleteTool = useDeleteTool();
   const updateBox = useUpdateBox();
   const deleteBox = useDeleteBox();
+
+  // Lightbox
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  // Scroll to focused tool (set by Home.tsx via sessionStorage)
+  useEffect(() => {
+    if (!box) return;
+    const focusId = sessionStorage.getItem("focusTool");
+    if (!focusId) return;
+    sessionStorage.removeItem("focusTool");
+    const el = document.getElementById(`tool-${focusId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-2", "ring-primary", "ring-offset-2");
+      setTimeout(() => el.classList.remove("ring-2", "ring-primary", "ring-offset-2"), 2000);
+    }
+  }, [box]);
 
   // Dialog states
   const [addToolOpen, setAddToolOpen] = useState(false);
@@ -258,8 +275,20 @@ export default function BoxDetail() {
     });
   };
 
+  const getUsername = () => {
+    const match = document.cookie.split('; ').find(r => r.startsWith('lager_username='));
+    return match ? decodeURIComponent(match.split('=')[1]) : undefined;
+  };
+
+  const formatInUseSince = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  };
+
   const onToggleInUse = (tool: { id: number; inUse: boolean }) => {
-    updateTool.mutate({ id: tool.id, data: { inUse: !tool.inUse } }, {
+    const data: { inUse: boolean; inUseBy?: string } = { inUse: !tool.inUse };
+    if (!tool.inUse) data.inUseBy = getUsername();
+    updateTool.mutate({ id: tool.id, data }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetBoxQueryKey(boxId) });
         queryClient.invalidateQueries({ queryKey: getListToolsQueryKey() });
@@ -337,30 +366,34 @@ export default function BoxDetail() {
           {box?.tools.map((tool) => (
             <div
               key={tool.id}
+              id={`tool-${tool.id}`}
               className={`bg-card border rounded-xl overflow-hidden transition-all ${tool.inUse ? "border-l-4 border-l-primary" : ""}`}
             >
               {/* Top row: image + info + in-use toggle */}
               <div className="flex items-center gap-3 p-3">
-                {/* Image */}
+                {/* Image — opens lightbox if image exists, camera if not */}
                 <button
-                  onClick={() => triggerImageUpload(tool.id)}
-                  disabled={uploadingImageId === tool.id}
+                  onClick={() => {
+                    if (uploadingImageId === tool.id) return;
+                    if (tool.imageUrl) setLightboxUrl(tool.imageUrl);
+                    else triggerCameraCapture(tool.id);
+                  }}
                   className="group relative w-14 h-14 shrink-0 bg-muted rounded-lg overflow-hidden border flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary"
-                  title="Bild ändern"
+                  title={tool.imageUrl ? "Bild vergrößern" : "Foto aufnehmen"}
                 >
                   {uploadingImageId === tool.id ? (
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
                   ) : tool.imageUrl ? (
                     <>
                       <img src={tool.imageUrl} alt={tool.name} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <ImagePlus className="w-5 h-5 text-white" />
+                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span className="text-white text-[10px] font-medium">Zoom</span>
                       </div>
                     </>
                   ) : (
                     <>
                       <Wrench className="w-5 h-5 text-muted-foreground/40 group-hover:hidden" />
-                      <ImagePlus className="w-5 h-5 text-primary hidden group-hover:block" />
+                      <Camera className="w-5 h-5 text-primary hidden group-hover:block" />
                     </>
                   )}
                 </button>
@@ -374,9 +407,17 @@ export default function BoxDetail() {
                     </span>
                   </div>
                   {tool.inUse ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary mt-0.5">
-                      <Zap className="w-3 h-3 fill-current" />
-                      In Gebrauch
+                    <span className="flex flex-col gap-0.5 mt-0.5">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        <Zap className="w-3 h-3 fill-current" />
+                        In Gebrauch
+                      </span>
+                      {(tool.inUseBy || tool.inUseSince) && (
+                        <span className="inline-flex items-center gap-1 text-xs text-foreground/70 font-medium">
+                          <User className="w-3 h-3 shrink-0" />
+                          {[tool.inUseBy, tool.inUseSince ? formatInUseSince(tool.inUseSince) : null].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
                     </span>
                   ) : tool.notes ? (
                     <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{tool.notes}</p>
@@ -662,6 +703,27 @@ export default function BoxDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Lightbox */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <img
+            src={lightboxUrl}
+            alt="Vergrößerte Ansicht"
+            className="max-w-full max-h-full object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <button
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
     </div>
   );

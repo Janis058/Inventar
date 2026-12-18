@@ -56,6 +56,18 @@ try {
   // Column already exists — no action needed
 }
 
+// Migration: add in_use_by and in_use_since columns if they don't exist yet
+try {
+  sqlite.exec(`ALTER TABLE tools ADD COLUMN in_use_by TEXT`);
+} catch {
+  // Column already exists — no action needed
+}
+try {
+  sqlite.exec(`ALTER TABLE tools ADD COLUMN in_use_since TEXT`);
+} catch {
+  // Column already exists — no action needed
+}
+
 // Assign random 5-digit numbers to any existing tools that don't have one
 const toolsWithoutNummer = sqlite
   .prepare(`SELECT id FROM tools WHERE nummer IS NULL`)

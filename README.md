@@ -1,89 +1,27 @@
-# Lagerinventar
+# Lagerinventar · Version 2
 
-Moderne Webanwendung zur Verwaltung eines Werkzeuglagers. Werkzeuge werden in
-Kisten organisiert, mit Produktbild, Name und Notizen. Alle Daten werden lokal
-in einer SQLite-Datei gespeichert — keine Cloud, keine externen Dienste.
+Mit Lagerinventar lassen sich Werkzeuge in Kisten organisieren, per Name oder Nummer suchen und mit Bildern und Notizen ergänzen. Bei einer Ausleihe zeigt die App an, wer das Werkzeug seit wann verwendet.
 
-## Features
+## Start mit Docker Compose
 
-- **Kistenübersicht** — alle Kisten als Kacheln auf der Startseite
-- **Kistendetail** — vollständige Werkzeugsliste mit Bildern
-- **Live-Suche** — sofortige Ergebnisse während der Eingabe
-- **Werkzeugverwaltung** — hinzufügen, bearbeiten, verschieben, löschen
-- **Bildupload** — Produktbilder lokal speichern
-- **Excel-Import** — `.xlsx`-Datei importieren (Spalten: `Name`, `Kiste`, `Notizen`)
-- **Datensicherung** — SQLite-Datei als Backup herunterladen
+Für eine neue Installation mit Docker Compose v2 im Projektordner ausführen.
 
-## Lokaler Start mit Docker
-
-### Voraussetzungen
-
-- [Docker](https://docs.docker.com/get-docker/) installiert
-- [Docker Compose](https://docs.docker.com/compose/install/) v2+
-
-### Start
-
-```bash
-# Repository klonen oder entpacken
-git clone <github.com/Janis058/Inventar>
-cd lagerinventar
-
-# App starten (baut automatisch das Docker-Image)
+```sh
 docker compose up -d --build
-
-# Logs anzeigen
-docker compose logs -f
-
-# App öffnen
-open http://localhost:8080
 ```
 
-### Stoppen
+Die App ist unter [http://localhost:3000](http://localhost:3000) erreichbar. Der eingegebene Name dient der Zuordnung von Ausleihen. Die App hat keine Zugriffskontrolle. Betreibe sie nur in einer vertrauenswürdigen Umgebung.
 
-```bash
-docker compose down
-```
+**Bei einem Update zuerst den bisherigen Datenordner prüfen und sichern.** Die [Docker-Anleitung](README_Docker.md) erklärt, wie du den vorhandenen Bestand beibehältst.
 
-### Daten
+## Datenaustausch
 
-Alle Daten (SQLite-Datenbank + Bilder) werden im Verzeichnis `./data/` gespeichert.
-Dieses Verzeichnis wird als Docker-Volume eingebunden und überlebt Container-Neustarts.
+Dreimal kurz auf „Lagerinventar“ klicken, um die Entwickler-Tools zu öffnen.
 
-### Backup
+- Excel-Import und -Export verwenden die Spalten `Name`, `Kiste`, `Notizen` und `Nummer`. Beim Import sind Name und Kiste erforderlich. Der Import legt neue Einträge an. Für eine fehlende, ungültige oder bereits belegte Nummer vergibt die App eine neue fünfstellige Nummer.
+- Bilder lassen sich als ZIP exportieren und über die Werkzeugnummer wieder zuordnen.
+- Für eine vollständige Sicherung werden auch Ausleihstatus, Zeitstempel und Bilddateien benötigt. Dazu den gesamten Datenordner bei gestoppter App sichern.
 
-Unter **Einstellungen → Datenbank-Backup** kann die SQLite-Datei direkt heruntergeladen
-werden. Alternativ:
+## Entwicklung
 
-```bash
-# Backup manuell erstellen
-cp ./data/lager.db ./lager-backup-$(date +%Y%m%d).db
-```
-
-## Konfiguration
-
-Optionale Umgebungsvariablen (`.env`-Datei, Vorlage: `.env.example`):
-
-| Variable    | Standard    | Beschreibung                          |
-|-------------|-------------|---------------------------------------|
-| `PORT`      | `8080`      | Port der Anwendung                    |
-| `DB_DIR`    | `/app/data` | Pfad zum Datenbankverzeichnis         |
-| `LOG_LEVEL` | `info`      | Log-Level (trace/debug/info/warn/error)|
-
-## Excel-Import Format
-
-Die Import-Funktion erwartet eine `.xlsx`-Datei mit folgenden Spalten:
-
-| Spalte    | Pflicht | Beschreibung        |
-|-----------|---------|---------------------|
-| `Name`    | Ja      | Werkzeugname        |
-| `Kiste`   | Ja      | Kistenname          |
-| `Notizen` | Nein    | Zusätzliche Infos   |
-
-Fehlende Kisten werden beim Import automatisch angelegt.
-
-## Stack
-
-- **Frontend**: React 19 + Vite + Tailwind CSS
-- **Backend**: Node.js 24 + Express 5
-- **Datenbank**: SQLite (node:sqlite, kein nativer Build nötig)
-- **ORM**: Drizzle ORM
+Die Oberfläche verwendet React und Vite, die API Node.js 24 und Express. SQLite speichert den Bestand. Weitere Hinweise stehen in der [Entwicklungsanleitung](README_Replit.md).
