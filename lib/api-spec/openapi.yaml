@@ -116,6 +116,11 @@ paths:
           required: false
           schema:
             type: integer
+        - in: query
+          name: inUse
+          required: false
+          schema:
+            type: boolean
       responses:
         "200":
           description: OK
@@ -205,6 +210,8 @@ paths:
                 $ref: "#/components/schemas/Tool"
         "404":
           description: Not found
+        "409":
+          description: Loan has already changed
     delete:
       operationId: deleteTool
       summary: Delete a tool
@@ -307,7 +314,7 @@ components:
 
     Tool:
       type: object
-      required: [id, nummer, name, boxId, createdAt]
+      required: [id, nummer, name, boxId, inUse, createdAt]
       properties:
         id:
           type: integer
@@ -323,6 +330,12 @@ components:
         imageUrl:
           type: ["string", "null"]
         notes:
+          type: ["string", "null"]
+        inUse:
+          type: boolean
+        inUseBy:
+          type: ["string", "null"]
+        inUseSince:
           type: ["string", "null"]
         createdAt:
           type: string
@@ -349,10 +362,16 @@ components:
           type: integer
         notes:
           type: string
+        inUse:
+          type: boolean
+        inUseBy:
+          type: string
+        expectedInUseSince:
+          type: ["string", "null"]
 
     ToolSearchResult:
       type: object
-      required: [id, nummer, name, boxId, boxName, createdAt]
+      required: [id, nummer, name, boxId, boxName, inUse, createdAt]
       properties:
         id:
           type: integer
@@ -366,6 +385,12 @@ components:
         boxName:
           type: string
         imageUrl:
+          type: ["string", "null"]
+        inUse:
+          type: boolean
+        inUseBy:
+          type: ["string", "null"]
+        inUseSince:
           type: ["string", "null"]
         createdAt:
           type: string

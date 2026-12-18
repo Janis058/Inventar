@@ -38,6 +38,10 @@ export interface Tool {
   /** @nullable */
   notes?: string | null;
   inUse: boolean;
+  /** @nullable */
+  inUseBy?: string | null;
+  /** @nullable */
+  inUseSince?: string | null;
   createdAt: string;
 }
 
@@ -75,6 +79,8 @@ export interface ToolUpdate {
   boxId?: number;
   notes?: string;
   inUse?: boolean;
+  inUseBy?: string;
+  expectedInUseSince?: string | null;
 }
 
 export interface ToolSearchResult {
@@ -87,6 +93,10 @@ export interface ToolSearchResult {
   /** @nullable */
   imageUrl?: string | null;
   inUse: boolean;
+  /** @nullable */
+  inUseBy?: string | null;
+  /** @nullable */
+  inUseSince?: string | null;
   createdAt: string;
 }
 

@@ -12,4 +12,5 @@ export interface ToolUpdate {
   notes?: string;
   inUse?: boolean;
   inUseBy?: string;
+  expectedInUseSince?: string | null;
 }

@@ -143,8 +143,7 @@ Alle Endpunkte sind unter `/api/` erreichbar.
 
 ## Excel-Import Format
 
-Die Import-Funktion (erreichbar über den **Entwickler-Bereich** — dreimal auf den
-Titel „Lagerinventar" klicken) erwartet eine `.xlsx`-Datei mit folgenden Spalten:
+Die Import-Funktion (erreichbar über den Menüpunkt **Daten**) erwartet eine `.xlsx`-Datei mit folgenden Spalten:
 
 | Spalte    | Pflicht | Beschreibung        |
 |-----------|---------|---------------------|
@@ -152,7 +151,7 @@ Titel „Lagerinventar" klicken) erwartet eine `.xlsx`-Datei mit folgenden Spalt
 | `Kiste`   | Ja      | Kistenname          |
 | `Notizen` | Nein    | Zusätzliche Infos   |
 
-Fehlende Kisten werden beim Import automatisch angelegt. Die optionale Spalte `Nummer` übernimmt freie fünfstellige Werkzeugnummern.
+Fehlende Kisten werden für neue Werkzeuge automatisch angelegt. Die Regeln für Duplikate und Nummern stehen in der [Projektübersicht](README.md).
 
 ---
 

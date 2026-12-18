@@ -14,5 +14,10 @@ export interface ToolSearchResult {
   boxName: string;
   /** @nullable */
   imageUrl?: string | null;
+  inUse: boolean;
+  /** @nullable */
+  inUseBy?: string | null;
+  /** @nullable */
+  inUseSince?: string | null;
   createdAt: string;
 }

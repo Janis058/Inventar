@@ -13,6 +13,8 @@ export const toolsTable = sqliteTable("tools", {
   imageUrl: text("image_url"),
   notes: text("notes"),
   inUse: integer("in_use", { mode: "boolean" }).notNull().default(false),
+  inUseBy: text("in_use_by"),
+  inUseSince: text("in_use_since"),
   createdAt: text("created_at").notNull().default(new Date().toISOString()),
 });
 

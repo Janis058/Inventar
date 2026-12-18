@@ -1,3 +1,4 @@
+import { formatInUseSince, useLoan } from "@/hooks/use-loan";
 import { useState, useRef, useEffect } from "react";
 import { useRoute, Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
@@ -17,7 +18,6 @@ import {
   useDeleteTool,
   useListBoxes,
   getGetBoxQueryKey,
-  getListToolsQueryKey,
   useUpdateBox,
   useDeleteBox,
 } from "@workspace/api-client-react";
@@ -177,8 +177,7 @@ export default function BoxDetail() {
       });
       if (!response.ok) throw new Error("Upload failed");
       toast.success("Bild gespeichert");
-      queryClient.invalidateQueries({ queryKey: getGetBoxQueryKey(boxId) });
-      queryClient.invalidateQueries({ queryKey: getListToolsQueryKey() });
+      queryClient.invalidateQueries();
     } catch {
       toast.error("Fehler beim Hochladen des Bildes");
     } finally {
@@ -275,27 +274,7 @@ export default function BoxDetail() {
     });
   };
 
-  const getUsername = () => {
-    const match = document.cookie.split('; ').find(r => r.startsWith('lager_username='));
-    return match ? decodeURIComponent(match.split('=')[1]) : undefined;
-  };
-
-  const formatInUseSince = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const onToggleInUse = (tool: { id: number; inUse: boolean }) => {
-    const data: { inUse: boolean; inUseBy?: string } = { inUse: !tool.inUse };
-    if (!tool.inUse) data.inUseBy = getUsername();
-    updateTool.mutate({ id: tool.id, data }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetBoxQueryKey(boxId) });
-        queryClient.invalidateQueries({ queryKey: getListToolsQueryKey() });
-      },
-      onError: () => toast.error("Fehler beim Aktualisieren")
-    });
-  };
+  const { toggleInUse, loanPending } = useLoan();
 
   if (isError) {
     return (
@@ -428,7 +407,8 @@ export default function BoxDetail() {
 
                 {/* In-use toggle — primary action, always visible */}
                 <button
-                  onClick={() => onToggleInUse(tool)}
+                  disabled={loanPending}
+                  onClick={() => toggleInUse(tool)}
                   title={tool.inUse ? "Als verfügbar markieren" : "Als in Gebrauch markieren"}
                   className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
                     tool.inUse

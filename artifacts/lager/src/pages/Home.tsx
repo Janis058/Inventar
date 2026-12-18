@@ -1,3 +1,4 @@
+import { formatInUseSince, useLoan } from "@/hooks/use-loan";
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
@@ -13,11 +14,9 @@ import {
   useGetStats,
   useCreateBox,
   useListTools,
-  useUpdateTool,
   getListBoxesQueryKey,
   getGetStatsQueryKey,
   getSearchToolsQueryKey,
-  getListToolsQueryKey,
 } from "@workspace/api-client-react";
 
 import { Input } from "@/components/ui/input";
@@ -69,29 +68,7 @@ export default function Home() {
   const queryClient = useQueryClient();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const createBox = useCreateBox();
-  const updateTool = useUpdateTool();
-
-  const getUsername = () => {
-    const match = document.cookie.split('; ').find(r => r.startsWith('lager_username='));
-    return match ? decodeURIComponent(match.split('=')[1]) : undefined;
-  };
-
-  const formatInUseSince = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const toggleInUse = (tool: { id: number; inUse: boolean }) => {
-    const data: { inUse: boolean; inUseBy?: string } = { inUse: !tool.inUse };
-    if (!tool.inUse) data.inUseBy = getUsername();
-    updateTool.mutate({ id: tool.id, data }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getListToolsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getSearchToolsQueryKey() });
-      },
-      onError: () => toast.error("Fehler beim Aktualisieren"),
-    });
-  };
+  const { toggleInUse, loanPending } = useLoan();
 
   const navigateToTool = (boxId: number, toolId: number) => {
     sessionStorage.setItem("focusTool", String(toolId));
@@ -178,9 +155,15 @@ export default function Home() {
                           <Package className="w-3 h-3" />
                           <span className="truncate">{tool.boxName}</span>
                         </div>
+                        {tool.inUse && (
+                          <div className="text-xs text-primary mt-1 break-words">
+                            {["In Gebrauch", tool.inUseBy, tool.inUseSince && formatInUseSince(tool.inUseSince)].filter(Boolean).join(" · ")}
+                          </div>
+                        )}
                       </div>
                       {/* In-use toggle */}
                       <button
+                        disabled={loanPending}
                         onClick={() => toggleInUse(tool)}
                         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${tool.inUse ? "bg-primary/10 text-primary" : "text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted"}`}
                         title={tool.inUse ? "Als verfügbar markieren" : "Als in Gebrauch markieren"}
@@ -277,6 +260,7 @@ export default function Home() {
                 </div>
                 {/* In-use toggle (marks as available) */}
                 <button
+                  disabled={loanPending}
                   onClick={() => toggleInUse(tool)}
                   className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                   title="Als verfügbar markieren"

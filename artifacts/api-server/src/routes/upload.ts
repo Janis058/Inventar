@@ -1,3 +1,4 @@
+import { getToolRow } from "../lib/tool-query";
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import path from "path";
@@ -31,11 +32,11 @@ const uploadImage = multer({
 });
 
 // ── Unique 5-digit tool number generator ──────────────────────────────────────
-function generateNummer(): number {
+function generateNummer(reserved: Set<number>): number {
   for (let i = 0; i < 200; i++) {
     const n = Math.floor(Math.random() * 90000) + 10000;
     const existing = sqlite.prepare(`SELECT id FROM tools WHERE nummer = ?`).get(n);
-    if (!existing) return n;
+    if (!existing && !reserved.has(n)) return n;
   }
   throw new Error("Konnte keine eindeutige Werkzeugnummer generieren");
 }
@@ -79,26 +80,7 @@ router.post(
       return;
     }
 
-    const withBox = sqlite
-      .prepare(
-        `SELECT t.id, t.nummer, t.name, t.box_id AS boxId, b.name AS boxName,
-                t.image_url AS imageUrl, t.notes, t.created_at AS createdAt
-         FROM tools t
-         LEFT JOIN boxes b ON t.box_id = b.id
-         WHERE t.id = ?`,
-      )
-      .get(id) as {
-      id: number;
-      nummer: number;
-      name: string;
-      boxId: number;
-      boxName: string | null;
-      imageUrl: string | null;
-      notes: string | null;
-      createdAt: string;
-    };
-
-    res.json(GetToolResponse.parse(withBox));
+    res.json(GetToolResponse.parse(getToolRow(id)));
   },
 );
 
@@ -120,78 +102,100 @@ router.post(
       return;
     }
 
-    const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
-    const sheetName = workbook.SheetNames[0];
-    if (!sheetName) {
-      res.status(400).json({ error: "Empty Excel file" });
+    let rows: Record<string, unknown>[];
+    try {
+      const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+      const first = workbook.Sheets[workbook.SheetNames[0]];
+      if (!first) throw new Error("empty");
+      rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(first);
+    } catch {
+      res.status(400).json({ error: "Die Excel-Datei konnte nicht gelesen werden." });
       return;
     }
 
-    const sheet = workbook.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
-
-    let imported = 0;
-    let skipped = 0;
+    const clean = (value: unknown) => String(value ?? "").trim();
+    const normalized = (value: unknown) => clean(value).normalize("NFC").toLocaleLowerCase("de");
+    const identity = (box: unknown, name: unknown, notes: unknown) =>
+      JSON.stringify([normalized(box), normalized(name), normalized(notes)]);
+    const entries = rows.map((row, index) => ({
+      line: Number(row.__rowNum__ ?? index + 1) + 1,
+      name: clean(row.Name ?? row.name ?? row.Werkzeug),
+      box: clean(row.Kiste ?? row.Box ?? row.boxName ?? row.box),
+      notes: clean(row.Notizen ?? row.notes ?? row.Notes),
+      number: clean(row.Nummer ?? row.nummer),
+    }));
+    const valid = /^[1-9][0-9]{4}$/;
+    // Never assign a generated number that a later row explicitly requests.
+    const reserved = new Set(entries.filter(e => valid.test(e.number)).map(e => Number(e.number)));
     const errors: string[] = [];
-
-    for (const row of rows) {
-      try {
-        const name = String(
-          row["Name"] ?? row["name"] ?? row["Werkzeug"] ?? "",
-        ).trim();
-        const boxLabel = String(
-          row["Kiste"] ?? row["Box"] ?? row["boxName"] ?? row["box"] ?? "",
-        ).trim();
-
-        if (!name || !boxLabel) {
-          skipped++;
+    let imported = 0;
+    let duplicates = 0;
+    sqlite.exec("BEGIN IMMEDIATE");
+    try {
+      const byNumber = new Map<number, string>();
+      const existing = new Set<string>();
+      for (const row of sqlite.prepare(
+        "SELECT b.name AS box, t.name, t.notes, t.nummer FROM tools t JOIN boxes b ON b.id=t.box_id"
+      ).all()) {
+        const key = identity(row.box, row.name, row.notes);
+        byNumber.set(Number(row.nummer), key);
+        existing.add(key);
+      }
+      const boxes = new Map<string, number>();
+      for (const b of sqlite.prepare("SELECT id, name FROM boxes ORDER BY id").all()) {
+        const key = normalized(b.name);
+        boxes.set(key, boxes.has(key) ? 0 : Number(b.id));
+      }
+      const addBox = sqlite.prepare("INSERT INTO boxes (name, created_at) VALUES (?, ?)");
+      const addTool = sqlite.prepare(
+        "INSERT INTO tools (name, box_id, notes, nummer, created_at) VALUES (?, ?, ?, ?, ?)"
+      );
+      for (const e of entries) {
+        const issue = (text: string) => errors.push("Zeile " + e.line + " · " + text);
+        if (!e.name || !e.box) {
+          issue("Name oder Kiste fehlt.");
           continue;
         }
-
-        // Find or create the box
-        let box = sqlite
-          .prepare(`SELECT id, name FROM boxes WHERE name = ?`)
-          .get(boxLabel) as { id: number; name: string } | undefined;
-
-        if (!box) {
-          const now = new Date().toISOString();
-          const result = sqlite
-            .prepare(
-              `INSERT INTO boxes (name, created_at) VALUES (?, ?) RETURNING id, name`,
-            )
-            .get(boxLabel, now) as { id: number; name: string };
-          box = result;
+        if (e.number && !valid.test(e.number)) {
+          issue("Die Nummer muss fünfstellig sein und darf nicht mit 0 beginnen.");
+          continue;
         }
-
-        const notes = row["Notizen"] ?? row["notes"] ?? row["Notes"];
+        const key = identity(e.box, e.name, e.notes);
+        const assigned = byNumber.get(Number(e.number));
+        if (e.number && assigned !== undefined && assigned !== key) {
+          issue("Nummer " + e.number + " ist bereits anders belegt.");
+          continue;
+        }
+        if (assigned !== undefined || (!e.number && existing.has(key))) {
+          duplicates++;
+          continue;
+        }
+        const label = normalized(e.box);
+        let boxId = boxes.get(label);
+        if (boxId === 0) {
+          issue("Der Kistenname ist mehrdeutig.");
+          continue;
+        }
+        const nummer = e.number ? Number(e.number) : generateNummer(reserved);
         const now = new Date().toISOString();
-
-        // Use the Nummer from the Excel if present and not already taken, otherwise generate a new one
-        const rawNummer = row["Nummer"] ?? row["nummer"];
-        const parsedNummer = rawNummer != null ? parseInt(String(rawNummer), 10) : NaN;
-        const nummerFromExcel = !isNaN(parsedNummer) && parsedNummer >= 10000 && parsedNummer <= 99999
-          ? parsedNummer
-          : null;
-        const nummerTaken = nummerFromExcel != null
-          ? !!sqlite.prepare(`SELECT id FROM tools WHERE nummer = ?`).get(nummerFromExcel)
-          : true;
-        const nummer = (!nummerTaken && nummerFromExcel != null) ? nummerFromExcel : generateNummer();
-
-        sqlite
-          .prepare(
-            `INSERT INTO tools (name, box_id, notes, nummer, created_at) VALUES (?, ?, ?, ?, ?)`,
-          )
-          .run(name, box.id, notes != null ? String(notes) : null, nummer, now);
-
+        if (boxId === undefined) {
+          boxId = Number(addBox.run(e.box, now).lastInsertRowid);
+          boxes.set(label, boxId);
+        }
+        addTool.run(e.name, boxId, e.notes || null, nummer, now);
+        existing.add(key);
+        byNumber.set(nummer, key);
         imported++;
-      } catch (err) {
-        errors.push(
-          `Row ${imported + skipped + errors.length + 1}: ${err instanceof Error ? err.message : String(err)}`,
-        );
       }
+      sqlite.exec("COMMIT");
+    } catch (error) {
+      sqlite.exec("ROLLBACK");
+      console.error("Excel-Import abgebrochen", error);
+      res.status(500).json({ error: "Import abgebrochen. Es wurde nichts übernommen." });
+      return;
     }
 
-    res.json({ imported, skipped, errors });
+    res.json({ imported, skipped: duplicates + errors.length, duplicates, errors });
   },
 );
 

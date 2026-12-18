@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Wrench, Download, Upload, Loader2, FileSpreadsheet, Trash2, User, Archive } from "lucide-react";
-import { Link } from "wouter";
+import { Wrench, Download, Upload, Loader2, FileSpreadsheet, DatabaseBackup, User, Archive } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -9,16 +9,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
 const getCookieUsername = () => {
@@ -35,8 +25,6 @@ const setCookieUsername = (name: string) => {
 export function Shell({ children }: { children: React.ReactNode }) {
   const [devOpen, setDevOpen] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false);
   const [usernameInput, setUsernameInput] = useState("");
   const clickCount = useRef(0);
@@ -73,19 +61,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
     window.location.href = `${import.meta.env.BASE_URL}api/images-export`;
   };
 
-  const handleReset = async () => {
-    setResetting(true);
+  const [saving, setSaving] = useState(false);
+  const [summary, setSummary] = useState<{ message: string; errors: string[] } | null>(null);
+  const queryClient = useQueryClient();
+
+  const saveBackup = async () => {
+    setSaving(true);
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/reset`, { method: "POST" });
-      if (!res.ok) throw new Error("Reset fehlgeschlagen");
-      toast.success("Datenbank wurde geleert");
-      setResetConfirmOpen(false);
-      setDevOpen(false);
-      setTimeout(() => window.location.reload(), 800);
+      const res = await fetch(import.meta.env.BASE_URL + "api/backup?format=zip", { cache: "no-store" });
+      if (!res.ok || !res.headers.get("content-type")?.includes("application/zip")) {
+        throw new Error("Sicherung fehlgeschlagen. Bitte Datenbank und Bilder prüfen.");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "inventar-" + new Date().toISOString().replace(/[:.]/g, "-") + ".zip";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      toast.success("Sicherung erstellt. Der Download wurde gestartet.");
     } catch {
-      toast.error("Datenbank konnte nicht geleert werden");
+      toast.error("Sicherung fehlgeschlagen. Bitte Datenbank und Bilder prüfen.");
     } finally {
-      setResetting(false);
+      setSaving(false);
     }
   };
 
@@ -93,6 +90,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setSummary(null);
     setImporting(true);
     const formData = new FormData();
     formData.append("file", file);
@@ -105,13 +103,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Import fehlgeschlagen");
 
-      toast.success(`${data.imported} Werkzeuge importiert${data.skipped ? `, ${data.skipped} übersprungen` : ""}`);
-      if (data.errors?.length) {
-        toast.warning(`${data.errors.length} Fehler beim Import`);
-      }
-      setDevOpen(false);
-      // Reload so new data is visible
-      setTimeout(() => window.location.reload(), 800);
+      setSummary({
+        message: data.imported + " importiert · " + data.duplicates + " bereits vorhanden · " + data.errors.length + " mit Fehlern",
+        errors: data.errors,
+      });
+      await queryClient.invalidateQueries();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Import fehlgeschlagen");
     } finally {
@@ -124,6 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setSummary(null);
     setImporting(true);
     const formData = new FormData();
     formData.append("file", file);
@@ -163,6 +160,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Lagerinventar
             </span>
           </button>
+          <Button variant="outline" size="sm" className="ml-auto gap-1.5" onClick={() => setDevOpen(true)}>
+            <DatabaseBackup className="w-4 h-4" /> Daten
+          </Button>
         </div>
       </header>
 
@@ -172,18 +172,39 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {/* Dev Tools Dialog */}
       <Dialog open={devOpen} onOpenChange={setDevOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="max-w-[calc(100vw-1.5rem)] sm:max-w-md rounded-lg max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileSpreadsheet className="w-5 h-5 text-primary" />
-              Entwickler-Tools
+              Daten und Sicherung
             </DialogTitle>
             <DialogDescription>
-              Export und Import der Datenbank als Excel-Datei.
+              Version 2.1 · Die ZIP-Sicherung enthält auch Ausleihen und leere Kisten.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-col gap-3 pt-2">
+          <div className="flex min-w-0 flex-col gap-3 [&_button]:whitespace-normal">
+            <Button onClick={saveBackup} disabled={saving || importing} className="justify-start gap-3 h-14">
+              {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <DatabaseBackup className="w-5 h-5" />}
+              <div className="text-left">
+                <div className="font-semibold">{saving ? "Sicherung wird erstellt …" : "Sicherung herunterladen"}</div>
+                <div className="text-xs font-normal">Datenbank und Bilder als ZIP</div>
+              </div>
+            </Button>
+            {summary && (
+              <div role="status" className="rounded-md bg-muted p-3 text-sm">
+                <p className="font-medium">{summary.message}</p>
+                {summary.errors.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer">Hinweise ({summary.errors.length})</summary>
+                    <ul className="mt-2 max-h-36 overflow-y-auto text-xs space-y-1">
+                      {summary.errors.map((text, i) => <li key={i}>{text}</li>)}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            )}
+
             <Button variant="outline" className="justify-start gap-3 h-12" onClick={handleExport}>
               <Download className="w-4 h-4 shrink-0" />
               <div className="text-left">
@@ -203,7 +224,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 : <Upload className="w-4 h-4 shrink-0" />}
               <div className="text-left">
                 <div className="font-medium">Excel importieren</div>
-                <div className="text-xs text-muted-foreground">Werkzeuge aus .xlsx hinzufügen</div>
+                <div className="text-xs text-muted-foreground">Vorhandene Einträge überspringen</div>
               </div>
             </Button>
 
@@ -226,23 +247,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 : <Archive className="w-4 h-4 shrink-0" />}
               <div className="text-left">
                 <div className="font-medium">Bilder-ZIP importieren</div>
-                <div className="text-xs text-muted-foreground">Bilder anhand der Werkzeugnummer zuordnen</div>
+                <div className="text-xs text-muted-foreground">Zuordnung per Werkzeugnummer</div>
               </div>
             </Button>
 
-            <div className="border-t pt-3 mt-1">
-              <Button
-                variant="outline"
-                className="justify-start gap-3 h-12 w-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => setResetConfirmOpen(true)}
-              >
-                <Trash2 className="w-4 h-4 shrink-0" />
-                <div className="text-left">
-                  <div className="font-medium">Datenbank leeren</div>
-                  <div className="text-xs opacity-70">Alle Kisten und Werkzeuge löschen</div>
-                </div>
-              </Button>
-            </div>
+
           </div>
 
           <input
@@ -300,28 +309,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </DialogContent>
       </Dialog>
 
-      {/* Reset Confirmation */}
-      <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Datenbank wirklich leeren?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Alle Kisten und Werkzeuge werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={resetting}>Abbrechen</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleReset}
-              disabled={resetting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {resetting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Ja, alles löschen
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

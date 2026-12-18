@@ -1,3 +1,5 @@
+import { downloadBackup } from "../lib/backup";
+import { randomUUID } from "node:crypto";
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import path from "path";
@@ -10,21 +12,7 @@ const imageZipUpload = multer({
   limits: { fileSize: 200 * 1024 * 1024 },
 });
 
-// GET /backup — download the raw SQLite database file
-router.get("/backup", (_req, res): void => {
-  const dataDir = process.env.DB_DIR ?? path.join(process.cwd(), "data");
-  const dbPath = path.join(dataDir, "lager.db");
-
-  if (!fs.existsSync(dbPath)) {
-    res.status(404).json({ error: "Database file not found" });
-    return;
-  }
-
-  const filename = `lager-backup-${new Date().toISOString().slice(0, 10)}.db`;
-  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-  res.setHeader("Content-Type", "application/octet-stream");
-  res.sendFile(dbPath);
-});
+router.get("/backup", downloadBackup);
 
 // GET /export — download all tools as Excel (.xlsx)
 router.get("/export", async (_req, res): Promise<void> => {
@@ -137,7 +125,7 @@ router.post("/images-import", imageZipUpload.single("file"), async (req, res): P
       }
 
       const imageBuffer = await entry.buffer();
-      const targetFilename = `${nummer}.${match[2].toLowerCase()}`;
+      const targetFilename = randomUUID() + "." + match[2].toLowerCase();
       fs.writeFileSync(path.join(imagesDir, targetFilename), imageBuffer);
       sqlite
         .prepare(`UPDATE tools SET image_url = ? WHERE id = ?`)

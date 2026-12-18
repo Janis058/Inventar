@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, sqlite, boxesTable, toolsTable } from "@workspace/db";
 import {
   CreateToolBody,
@@ -16,28 +16,7 @@ import {
   SearchToolsResponse,
 } from "@workspace/api-zod";
 
-type ToolRow = {
-  id: number;
-  nummer: number;
-  name: string;
-  boxId: number;
-  boxName: string | null;
-  imageUrl: string | null;
-  notes: string | null;
-  inUse: number;
-  inUseBy: string | null;
-  inUseSince: string | null;
-  createdAt: string;
-};
-
-const TOOL_SELECT_SQL = `
-  SELECT t.id, t.nummer, t.name, t.box_id AS boxId, b.name AS boxName,
-         t.image_url AS imageUrl, t.notes, t.in_use AS inUse,
-         t.in_use_by AS inUseBy, t.in_use_since AS inUseSince,
-         t.created_at AS createdAt
-  FROM tools t
-  LEFT JOIN boxes b ON t.box_id = b.id
-`;
+import { TOOL_SELECT_SQL, getToolRow, type ToolRow } from "../lib/tool-query";
 
 /** Generate a unique 5-digit tool number (10000–99999). */
 function generateNummer(sqlt: typeof import("@workspace/db")["sqlite"]): number {
@@ -139,9 +118,7 @@ router.get("/tools/:id", (req, res): void => {
     return;
   }
 
-  const tool = sqlite
-    .prepare(`${TOOL_SELECT_SQL} WHERE t.id = ?`)
-    .get(params.data.id) as ToolRow | undefined;
+  const tool = getToolRow(params.data.id);
 
   if (!tool) {
     res.status(404).json({ error: "Tool not found" });
@@ -165,36 +142,47 @@ router.patch("/tools/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  // Extract inUseBy before passing to drizzle (not in drizzle schema)
-  const { inUseBy, ...drizzleData } = parsed.data as typeof parsed.data & { inUseBy?: string };
-
-  const [updated] = await db
-    .update(toolsTable)
-    .set(drizzleData)
-    .where(eq(toolsTable.id, params.data.id))
-    .returning();
-
-  if (!updated) {
-    res.status(404).json({ error: "Tool not found" });
+  const { inUse, inUseBy, expectedInUseSince, ...fields } = parsed.data;
+  const id = params.data.id;
+  const borrower = inUseBy?.trim();
+  if (inUse === true && (!borrower || borrower.length > 40)) {
+    res.status(400).json({ error: "Für die Ausleihe ist ein Name erforderlich." });
+    return;
+  }
+  if (inUse === undefined && !Object.keys(fields).length) {
+    res.status(400).json({ error: "Keine Änderungen angegeben." });
     return;
   }
 
-  // Set or clear in_use_by / in_use_since based on inUse toggle
-  if (drizzleData.inUse === true) {
-    sqlite
-      .prepare(`UPDATE tools SET in_use_by = ?, in_use_since = ? WHERE id = ?`)
-      .run(inUseBy ?? null, new Date().toISOString(), params.data.id);
-  } else if (drizzleData.inUse === false) {
-    sqlite
-      .prepare(`UPDATE tools SET in_use_by = NULL, in_use_since = NULL WHERE id = ?`)
-      .run(params.data.id);
+  // Change state, borrower and timestamp together, only if the previous
+  // state still matches. A stale tab cannot return a newer loan.
+  const guard = [eq(toolsTable.id, id)];
+  if (inUse !== undefined) guard.push(eq(toolsTable.inUse, !inUse));
+  if (inUse === false && expectedInUseSince !== undefined) {
+    guard.push(expectedInUseSince === null
+      ? isNull(toolsTable.inUseSince)
+      : eq(toolsTable.inUseSince, expectedInUseSince));
   }
+  const loan = inUse === undefined ? {} : {
+    inUse,
+    inUseBy: inUse ? borrower! : null,
+    inUseSince: inUse ? new Date().toISOString() : null,
+  };
+  const [updated] = await db.update(toolsTable)
+    .set({ ...fields, ...loan })
+    .where(and(...guard))
+    .returning({ id: toolsTable.id });
 
-  const withBox = sqlite
-    .prepare(`${TOOL_SELECT_SQL} WHERE t.id = ?`)
-    .get(params.data.id) as ToolRow;
-
-  res.json(UpdateToolResponse.parse(withBox));
+  const current = getToolRow(id);
+  if (!current) {
+    res.status(404).json({ error: "Werkzeug nicht gefunden." });
+    return;
+  }
+  if (!updated) {
+    res.status(409).json({ error: "Die Ausleihe hat sich inzwischen geändert." });
+    return;
+  }
+  res.json(UpdateToolResponse.parse(current));
 });
 
 // DELETE /tools/:id — delete a tool

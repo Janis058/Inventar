@@ -153,6 +153,8 @@ export const CreateToolResponse = zod.object({
   "imageUrl": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "inUse": zod.coerce.boolean(),
+  "inUseBy": zod.string().nullish(),
+  "inUseSince": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
@@ -172,6 +174,8 @@ export const SearchToolsResponseItem = zod.object({
   "boxName": zod.string(),
   "imageUrl": zod.string().nullish(),
   "inUse": zod.coerce.boolean(),
+  "inUseBy": zod.string().nullish(),
+  "inUseSince": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const SearchToolsResponse = zod.array(SearchToolsResponseItem)
@@ -193,6 +197,8 @@ export const GetToolResponse = zod.object({
   "imageUrl": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "inUse": zod.coerce.boolean(),
+  "inUseBy": zod.string().nullish(),
+  "inUseSince": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
@@ -212,7 +218,8 @@ export const UpdateToolBody = zod.object({
   "boxId": zod.int().optional(),
   "notes": zod.string().optional(),
   "inUse": zod.boolean().optional(),
-  "inUseBy": zod.string().optional()
+  "inUseBy": zod.string().optional(),
+  "expectedInUseSince": zod.string().nullish()
 })
 
 export const UpdateToolResponse = zod.object({
@@ -255,6 +262,8 @@ export const GetStatsResponse = zod.object({
   "imageUrl": zod.string().nullish(),
   "notes": zod.string().nullish(),
   "inUse": zod.coerce.boolean(),
+  "inUseBy": zod.string().nullish(),
+  "inUseSince": zod.string().nullish(),
   "createdAt": zod.string()
 }))
 })

@@ -1,3 +1,4 @@
+import { TOOL_SELECT_SQL, type ToolRow } from "../lib/tool-query";
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
 import { db, sqlite, boxesTable, toolsTable } from "@workspace/db";
@@ -78,24 +79,11 @@ router.get("/boxes/:id", async (req, res): Promise<void> => {
 
   const tools = sqlite
     .prepare(
-      `SELECT t.id, t.nummer, t.name, t.box_id AS boxId, b.name AS boxName,
-              t.image_url AS imageUrl, t.notes, t.in_use AS inUse, t.created_at AS createdAt
-       FROM tools t
-       LEFT JOIN boxes b ON t.box_id = b.id
+      `${TOOL_SELECT_SQL}
        WHERE t.box_id = ?
        ORDER BY t.in_use DESC, t.name`,
     )
-    .all(params.data.id) as {
-    id: number;
-    nummer: number;
-    name: string;
-    boxId: number;
-    boxName: string | null;
-    imageUrl: string | null;
-    notes: string | null;
-    inUse: number;
-    createdAt: string;
-  }[];
+    .all(params.data.id) as ToolRow[];
 
   res.json(GetBoxResponse.parse({ ...box, tools }));
 });

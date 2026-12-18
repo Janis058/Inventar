@@ -7,4 +7,5 @@
 
 export type ListToolsParams = {
 boxId?: number;
+inUse?: boolean;
 };

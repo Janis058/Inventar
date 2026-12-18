@@ -1,4 +1,4 @@
-# Lagerinventar · Version 2
+# Lagerinventar · Version 2.1
 
 Mit Lagerinventar lassen sich Werkzeuge in Kisten organisieren, per Name oder Nummer suchen und mit Bildern und Notizen ergänzen. Bei einer Ausleihe zeigt die App an, wer das Werkzeug seit wann verwendet.
 
@@ -16,11 +16,11 @@ Die App ist unter [http://localhost:3000](http://localhost:3000) erreichbar. Der
 
 ## Datenaustausch
 
-Dreimal kurz auf „Lagerinventar“ klicken, um die Entwickler-Tools zu öffnen.
+Über **Daten** oben rechts lassen sich Sicherungen erstellen und Werkzeuge und Bilder übertragen.
 
-- Excel-Import und -Export verwenden die Spalten `Name`, `Kiste`, `Notizen` und `Nummer`. Beim Import sind Name und Kiste erforderlich. Der Import legt neue Einträge an. Für eine fehlende, ungültige oder bereits belegte Nummer vergibt die App eine neue fünfstellige Nummer.
+- Excel-Import und -Export verwenden die Spalten `Name`, `Kiste`, `Notizen` und `Nummer`. Beim Import sind Name und Kiste erforderlich. Der Import legt neue Einträge an. Bereits vergebene Nummern werden übersprungen. Bei abweichenden Angaben oder ungültigen Nummern zeigt die App die betroffenen Zeilen. Ohne Nummer vergleicht sie Kiste, Name und Notizen. Für mehrere identische Exemplare jeweils eine eigene fünfstellige Nummer angeben.
 - Bilder lassen sich als ZIP exportieren und über die Werkzeugnummer wieder zuordnen.
-- Für eine vollständige Sicherung werden auch Ausleihstatus, Zeitstempel und Bilddateien benötigt. Dazu den gesamten Datenordner bei gestoppter App sichern.
+- Unter **Sicherung herunterladen** erstellt die App ein ZIP mit einer geprüften SQLite-Kopie und allen zugeordneten Bildern. Die Namen der Ausleihenden sind enthalten. Die Datei vertraulich aufbewahren. Eine Sicherung zunächst in ein neues leeres Datenverzeichnis entpacken und getrennt testen. Die Bilder-Importfunktion ist für das separate Bilder-ZIP vorgesehen.
 
 ## Entwicklung
 
