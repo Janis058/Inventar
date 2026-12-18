@@ -39,7 +39,7 @@ async function start(t, dir) {
   return url;
 }
 
-test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
+test("Version 2.3 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "inventar-test-"));
   const url = await start(t, dir);
   let cookie = "";
@@ -72,6 +72,12 @@ test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
   assert.equal((await request("admin/overview")).status, 401);
   assert.equal((await request("backup")).status, 401);
   assert.equal((await request("export")).status, 401);
+  assert.equal((await request("admin/updates")).status, 401);
+  assert.equal(
+    (await request("admin/updates/automatic", "POST", { enabled: true }))
+      .status,
+    401,
+  );
   const credentials = {
     name: "test",
     password: randomBytes(26).toString("hex"),
@@ -105,6 +111,51 @@ test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
     403,
   );
   await unlock(credentials.password);
+  const updatePath = "admin/updates";
+  assert.equal((await api(updatePath)).enabled, false);
+  assert.equal(
+    (await request(updatePath + "/automatic", "POST", { enabled: "0" })).status,
+    400,
+  );
+  assert.equal(
+    (await api(updatePath + "/automatic", "POST", { enabled: true })).enabled,
+    true,
+  );
+  assert.equal((await api(updatePath)).enabled, true);
+  assert.equal(
+    (await api(updatePath + "/automatic", "POST", { enabled: false })).enabled,
+    false,
+  );
+  assert.equal((await request(updatePath + "/check", "POST", {})).status, 409);
+  assert.equal((await api("update-ready")).ready, false);
+  const worker = new DatabaseSync(join(dir, "verwaltung.db"));
+  worker
+    .prepare(
+      "UPDATE updates SET heartbeat=?,mode='docker',available='99.1',revision='test'",
+    )
+    .run(Date.now());
+  assert.equal(
+    (await request(updatePath + "/install", "POST", { revision: "stale" }))
+      .status,
+    409,
+  );
+  assert.equal(
+    (await request(updatePath + "/install", "POST", { revision: "test" }))
+      .status,
+    202,
+  );
+  assert.equal((await request(updatePath + "/check", "POST", {})).status, 409);
+  worker.exec("UPDATE updates SET requested='', phase='install'");
+  assert.equal((await api("update-ready")).ready, true);
+  assert.equal((await request("boxes", "POST", { name: "test" })).status, 409);
+  worker.exec("UPDATE updates SET phase='idle',mode='preview'");
+  assert.equal(
+    (await request(updatePath + "/install", "POST", { revision: "test" }))
+      .status,
+    409,
+  );
+  assert.equal((await request(updatePath + "/check", "POST", {})).status, 202);
+  worker.close();
   const firstOverview = await api("admin/overview");
   assert.deepEqual(
     firstOverview.events

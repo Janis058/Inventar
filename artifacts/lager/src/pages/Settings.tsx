@@ -36,6 +36,20 @@ import {
 } from "@/components/ui/dialog";
 
 import { field, request, Failure, type Session } from "@/settings-api";
+type UpdateStatus = {
+  installed: string;
+  enabled: boolean;
+  connected: boolean;
+  preview: boolean;
+  checked: number;
+  next: number;
+  available: string;
+  newer: boolean;
+  revision: string | null;
+  phase: string;
+  pending: boolean;
+  message: string;
+};
 type Copy = {
   id: string;
   kind: "weekly" | "safety" | "manual";
@@ -85,6 +99,7 @@ const menu = [
   ["Datenaustausch", ArrowLeftRight],
   ["Passwort", KeyRound],
   ["Protokoll", History],
+  ["Updates", RefreshCw],
 ] as const;
 const when = (stamp: number) =>
   new Date(stamp).toLocaleString("de-DE", {
@@ -126,7 +141,7 @@ export default function Settings() {
     [data, setData] = useState<Data>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [tab, go] = useState(0);
+    [tab, go] = useState(window.location.hash === "#updates" ? 6 : 0);
   const [confirm, ask] = useState<Confirmation | null>(null),
     [phrase, setPhrase] = useState("");
   const [report, setReport] = useState<{
@@ -135,12 +150,47 @@ export default function Settings() {
     errors: string[];
   } | null>(null);
   const cache = useQueryClient();
+  const [updates, setUpdates] = useState<UpdateStatus>();
+  const updating =
+    updates && (updates.pending || !["idle", "error"].includes(updates.phase));
+  function updateAction(path: string, body: unknown = {}) {
+    return async () => {
+      setUpdates(await request<UpdateStatus>("admin/updates/" + path, body));
+    };
+  }
+  useEffect(() => {
+    if (!session?.unlocked || tab !== 6 || busy) return;
+    let active = true;
+    async function readStatus() {
+      try {
+        const status = await request<UpdateStatus>("admin/updates");
+        if (!active) return;
+        if (data && status.installed !== data.version) {
+          window.location.reload();
+          return;
+        }
+        setUpdates(status);
+        setError((old) =>
+          old.startsWith("Der Inventarserver ist nicht erreichbar") ? "" : old,
+        );
+      } catch (e) {
+        if (active) fail(e);
+      }
+    }
+    void readStatus();
+    const timer = setInterval(readStatus, updating ? 2500 : 12000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [session?.unlocked, tab, busy, updating, data?.version]);
   async function refresh() {
     const session = await request<Session>("admin/session");
     setSession(session);
     if (session.unlocked) setData(await request<Data>("admin/overview"));
     else {
       setData(undefined);
+      setUpdates(undefined);
       ask(null);
       setReport(null);
       go(0);
@@ -336,6 +386,12 @@ export default function Settings() {
               aria-current={i === tab ? "page" : undefined}
               onClick={() => {
                 go(i);
+                if (i === 6 || window.location.hash === "#updates")
+                  window.history.replaceState(
+                    window.history.state,
+                    "",
+                    window.location.pathname + (i === 6 ? "#updates" : ""),
+                  );
                 setError("");
               }}
             >
@@ -746,10 +802,152 @@ export default function Settings() {
               </form>
             </Card>
           )}
+          {tab === 6 &&
+            (!updates ? (
+              <p role="status">Update-Status wird geladen …</p>
+            ) : (
+              <>
+                <section className="adm-feature">
+                  <div>
+                    <div className="adm-featureLabel">
+                      <GitBranch />
+                      Janis058 / Inventar
+                    </div>
+                    <h2>Installierte Version</h2>
+                    <strong>Version {data.version}</strong>
+                    <p>
+                      {updates.checked
+                        ? "Letzte Prüfung am " + when(updates.checked)
+                        : "Noch keine erfolgreiche Prüfung"}
+                    </p>
+                  </div>
+                  <button
+                    className="adm-primary"
+                    disabled={!updates.connected || updating}
+                    onClick={() => run(updateAction("check"))}
+                  >
+                    <RefreshCw className={updating ? "animate-spin" : ""} />
+                    {updating ? "In Arbeit …" : "Jetzt prüfen"}
+                  </button>
+                </section>
+                <Card
+                  title="Automatische Updates"
+                  action={
+                    <button
+                      className="up-switch"
+                      role="switch"
+                      aria-label="Automatische Updates"
+                      aria-checked={updates.enabled}
+                      disabled={updates.phase === "install"}
+                      onClick={() =>
+                        run(
+                          updateAction("automatic", {
+                            enabled: !updates.enabled,
+                          }),
+                          updates.enabled
+                            ? "Automatische Updates ausgeschaltet"
+                            : "Automatische Updates eingeschaltet",
+                        )
+                      }
+                    >
+                      {updates.enabled ? "Ein" : "Aus"}
+                      <span />
+                    </button>
+                  }
+                >
+                  <p>
+                    Wenn aktiviert, prüft der Dienst täglich um{" "}
+                    <strong>00:00 Uhr</strong> nach Serverzeit GitHub auf eine
+                    neue Version.
+                    {updates.preview
+                      ? ""
+                      : " Vor der Installation sichert er die Daten und testet das Update mit einer Kopie."}
+                  </p>
+                  <div className="adm-line">
+                    <Clock3 />
+                    <div>
+                      <strong>Nächste automatische Prüfung</strong>
+                      <small>
+                        {!updates.enabled
+                          ? "Ausgeschaltet"
+                          : !updates.connected
+                            ? "Wartet auf den Update-Dienst"
+                            : updates.next
+                              ? when(updates.next) + " Uhr"
+                              : "Täglich um 00:00 Uhr Serverzeit"}
+                      </small>
+                    </div>
+                  </div>
+                </Card>
+                <Card title="Softwarestand">
+                  <div className="adm-line">
+                    <Download />
+                    <div>
+                      <strong>Auf GitHub</strong>
+                      <small>
+                        {updates.available
+                          ? "Version " + updates.available
+                          : "Noch nicht geprüft"}
+                      </small>
+                    </div>
+                    {updates.newer && (
+                      <button
+                        className="adm-primary"
+                        disabled={
+                          updates.preview || !updates.connected || updating
+                        }
+                        onClick={() =>
+                          ask({
+                            title:
+                              "Version " + updates.available + " installieren?",
+                            message:
+                              "Das Inventar wird für die Sicherung und den Wechsel kurz angehalten. Bei einem Fehler stellt der Dienst den vorherigen Stand wieder her.",
+                            label: "Jetzt installieren",
+                            action: updateAction("install", {
+                              revision: updates.revision,
+                            }),
+                          })
+                        }
+                      >
+                        <Download />
+                        Jetzt installieren
+                      </button>
+                    )}
+                  </div>
+                  <p
+                    className={
+                      updates.phase === "error" ? "adm-notice" : "up-info"
+                    }
+                    role="status"
+                  >
+                    {updates.pending
+                      ? "Auftrag übermittelt …"
+                      : updates.message ||
+                        "Du kannst jederzeit manuell nach Updates suchen."}
+                  </p>
+                  {!updates.connected ? (
+                    <p className="adm-notice">
+                      Der Update-Dienst ist nicht erreichbar. Die Auswahl bleibt
+                      gespeichert.
+                    </p>
+                  ) : updates.preview ? (
+                    <small>
+                      Lokale Vorschau · Die GitHub-Prüfung ist aktiv.
+                      Installationen sind nur auf dem Docker-Server möglich.
+                    </small>
+                  ) : (
+                    <small>
+                      Update-Dienst verbunden · Die Installation kann das
+                      Inventar kurz unterbrechen.
+                    </small>
+                  )}
+                </Card>
+              </>
+            ))}
           {tab === 5 && (
             <Card title="Systemereignisse">
               <p>
-                Die letzten 80 Meldungen zu Versionswechseln, Sicherungen,
+                Die letzten 80 Meldungen zu Updates, Sicherungen,
                 Passwortänderungen, Wiederherstellungen und Fehlern.
               </p>
               {history(data.events)}

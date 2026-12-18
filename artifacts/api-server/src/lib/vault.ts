@@ -232,12 +232,19 @@ export async function cleanImages() {
 
 // Hold an exclusive window for destructive bulk operations; normal loans
 // can still run concurrently with each other. Reject new writes during a restore.
+const installing = () =>
+  control.prepare("SELECT phase FROM updates WHERE id=1").get()?.phase ===
+  "install";
 let exclusive = false,
   writers = 0;
 let scheduled: Promise<void> | undefined;
+export const updateReady = () =>
+  installing() && !exclusive && !scheduled && writers === 0;
 export const writeGuard: RequestHandler = async (req, res, next) => {
   if (["HEAD", "GET", "OPTIONS"].includes(req.method)) return next();
   if (scheduled) await scheduled;
+  if (installing())
+    throw new Problem(409, "Das Inventar wird aktualisiert. Bitte warte kurz.");
   if (res.destroyed) return;
   const bulk =
     /^\/(?:admin(?:\/|$)|images-import\/?$|import\/?$|boxes\/[^/]+\/?$)/i.test(
@@ -287,7 +294,7 @@ export function maintain() {
   return scheduled;
 }
 async function runMaintenance() {
-  if (exclusive || writers) return;
+  if (exclusive || writers || installing()) return;
   exclusive = true;
   try {
     const n = expireTrash();

@@ -1,3 +1,4 @@
+import { updates } from "../lib/updates";
 import { Router, type IRouter } from "express";
 import { statSync, statfsSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +26,7 @@ import {
 } from "../lib/vault";
 const admin: IRouter = Router();
 admin.use(adminRequest, auth);
+admin.use("/updates", updates);
 admin.get("/overview", (_req, res) => {
   const checked =
     sqlite.prepare("PRAGMA quick_check(1)").get()?.quick_check === "ok" &&

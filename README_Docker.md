@@ -1,6 +1,6 @@
 # Lagerinventar mit Docker betreiben
 
-[Zurück zur Übersicht](README.md) · [Datenordner prüfen](#datenordner) · [Update](#update) · [Wiederherstellung](#wiederherstellung) · [Betrieb](#betrieb)
+[Zurück zur Übersicht](README.md) · [Datenordner prüfen](#datenordner) · [Update](#update) · [Automatische Updates](#automatische-updates) · [Wiederherstellung](#wiederherstellung) · [Betrieb](#betrieb)
 
 Die folgenden Beispiele verwenden die [mitgelieferte Compose-Datei](docker-compose.yml) und eine Bash-Shell auf dem Docker-Host. Führe die Befehle im Verzeichnis mit der aktiven `docker-compose.yml` aus. Bei einer angepassten Installation prüfst du die Namen und Pfade zuerst.
 
@@ -57,6 +57,47 @@ Die beiden Begleitdateien können fehlen. Wenn sie vorhanden sind, lass sie bei 
 
 > [!WARNING]
 > Ist das Inventar nach einem Update plötzlich leer, stoppe die App mit `docker compose stop inventar2`. Vergleiche den eingebundenen Pfad mit dem zuvor notierten Pfad. Bewahre beide Verzeichnisse auf und kläre zuerst, wo der bisherige Bestand liegt.
+
+## Automatische Updates
+
+Ab Version 2.3 gibt es unter **Einstellungen → Updates** einen Schalter. Er ist zunächst **ausgeschaltet**. Auf dem Docker-Host übernimmt ein separater Dienst die Prüfung und den Containerwechsel. Die Webanwendung erhält keinen Zugriff auf den Docker-Socket. Die Windows-Vorschau unterstützt nur die Suche nach Versionen.
+
+### Einmalige Einrichtung auf dem Docker-Host
+
+1. Bringe die Installation nach der [Anleitung zum manuellen Update](#update) mindestens auf Version 2.3. Prüfe den Datenbestand und schließe die Ersteinrichtung ab.
+2. Prüfe die Voraussetzungen. Der Dienst ist für Linux mit systemd, Python ab 3.11, Git, Docker Engine und Docker Compose vorgesehen. Er verwendet den installierten Dienst `inventar2`, ein lokal getaggtes Image und einen einzelnen Bind-Mount von `./data` nach `/app/data`. Passe abweichende Installationen vorab an. Der Dienst benötigt freien Platz für das neue Image, eine Sicherung und den Probelauf.
+3. Prüfe die beiden Skripte im lokalen Projekt. Installiere den Dienst aus dem vertrauenswürdigen Projektordner mit den folgenden Befehlen.
+
+```sh
+sudo bash scripts/install-updater.sh
+sudo systemctl status inventar-updater.service
+```
+
+4. Öffne **Einstellungen → Updates**. Warte auf „Update-Dienst verbunden“ und wähle **Jetzt prüfen**. Schalte danach bei Bedarf **Automatische Updates** ein. Der Browser kann anschließend geschlossen werden.
+
+Der Dienst hat Docker-Zugriff. Schütze das Repository, das Projektverzeichnis und die Einstellungen vor unbefugten Änderungen. Die Versionserkennung vertraut dem Branch `master` des [Inventar-Repositories](https://github.com/Janis058/Inventar). Eine passende Commit-Nachricht ist keine kryptografische Signatur. Wer das Repository kontrolliert, kann neue Versionen bereitstellen. Siehe [Docker-Sicherheit](https://docs.docker.com/engine/security/).
+
+### Zeitplan und Versionsauswahl
+
+- Die erste automatische Prüfung erfolgt um Mitternacht nach dem Einschalten, in der Zeitzone des Hosts. Verpasste Termine werden beim nächsten Dienststart einmal nachgeholt. Nach einem Verbindungsfehler bleibt der Bestand aktiv. Die nächste reguläre Prüfung folgt um Mitternacht.
+- Der Dienst sucht auf der Hauptlinie von `master` rückwärts nach dem ersten exakten Betreff `Version X.Y` oder `Version X.Y.Z`. Er vergleicht die Zahlen einzeln. Er installiert nur neuere Versionen und prüft vor dem Bau, ob `APP_VERSION` in `artifacts/api-server/src/lib/control.ts` mit dem Betreff übereinstimmt.
+- **Jetzt prüfen** sucht auch bei ausgeschalteter Automatik und startet keine Installation. **Jetzt installieren** fordert eine Bestätigung für den konkreten Commit an. Hat sich die angebotene Version inzwischen geändert, ist eine neue Bestätigung nötig.
+- Das Abschalten verhindert weitere automatische Installationen. Wenn die App bereits für den Wechsel angehalten ist, beendet der Dienst diesen Vorgang. Die üblichen Zugangsregeln der Einstellungen gelten auch für Updates. Ohne Passwort können alle mit Zugriff auf die App diese Funktionen verwenden.
+
+### Ablauf und Rückweg
+
+Der Dienst baut das Image aus dem geprüften Commit mit den im Dockerfile vorgesehenen Tests. Anschließend blockiert die App neue Änderungen und wartet auf laufende Schreibvorgänge. Der Dienst stoppt den Container und vergleicht eine vollständige Kopie des Datenordners per SHA-256 mit dem Original. Er startet die neue Version zunächst ohne Netzwerkzugang an einer weiteren Datenkopie. Er prüft API, Version, Datenbankinhalte, Bilddateien und Sicherungen. Dann startet er die neue Version mit dem bestehenden Compose-Projekt und wiederholt die Prüfungen.
+
+Bei einem Fehler vor der Umschaltung bleibt die bisherige Version erhalten oder startet wieder. Scheitert der Wechsel, stellt der Dienst das alte Image und die gesicherten Daten wieder her. Bei einer Unterbrechung erkennt er den offenen Vorgang beim nächsten Start an `pending.json`. Die Wiederherstellung verwendet eine Kopie. Der fehlgeschlagene Datenstand bleibt in einem privaten Ordner neben dem Projekt liegen. Kontrolliere das **Protokoll** und bei Bedarf das Dienstjournal.
+
+```sh
+sudo journalctl -u inventar-updater.service -n 80
+sudo systemctl restart inventar-updater.service
+```
+
+Die vollständigen Update-Sicherungen liegen unter `/var/lib/inventar-updater/<Datum-Uhrzeit-ID>/`. Die alten Images tragen den Namen `inventar-backup:<Datum-Uhrzeit-ID>`. Sie werden unabhängig von den Wochensicherungen aufbewahrt. Prüfe regelmäßig den Speicherplatz. Sichere wichtige Stände zusätzlich auf einem separaten Datenträger.
+
+**Wichtig für spätere Änderungen** – Die Automatik wechselt nur das Docker-Image. Die lokale Git-Arbeitskopie, die Compose-Datei und der installierte Host-Dienst bleiben unverändert. Ein erneuter Build aus einem älteren Arbeitsverzeichnis kann die Version zurücksetzen. Nutze für einen Neustart `docker compose restart inventar2`. Aktualisiere vor einem manuellen Build zuerst den Quellstand. Änderungen am Dienst übernimmst du nach Prüfung durch erneutes Ausführen des Installationsskripts.
 
 ## Update
 
