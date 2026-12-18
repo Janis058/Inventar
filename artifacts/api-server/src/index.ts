@@ -1,3 +1,4 @@
+import { recordVersion } from "./lib/control";
 import { maintain, nextWeekly } from "./lib/vault";
 import app from "./app";
 import { logger } from "./lib/logger";
@@ -20,6 +21,12 @@ app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
+  }
+
+  try {
+    recordVersion();
+  } catch (err) {
+    logger.error({ err }, "Versionswechsel konnte nicht protokolliert werden");
   }
 
   // Run on startup, then hourly or at the weekly deadline if it falls sooner.

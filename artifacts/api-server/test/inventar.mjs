@@ -11,8 +11,7 @@ import { once } from "node:events";
 import unzipper from "unzipper";
 import XLSX from "xlsx";
 
-test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "inventar-test-"));
+async function start(t, dir) {
   Object.assign(process.env, {
     DB_DIR: dir,
     INVENTAR_SETUP_TOKEN: "",
@@ -29,13 +28,20 @@ test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
     return listen.call(this, 0, "127.0.0.1", cb);
   };
   try {
-    await import("../dist/index.mjs");
+    // A unique module URL reruns the bundled entry point, as on a restart.
+    await import("../dist/index.mjs?start=" + randomBytes(8).toString("hex"));
   } finally {
     Server.prototype.listen = listen;
   }
   t.after(() => server.close());
   if (!server.listening) await once(server, "listening");
   const url = "http://127.0.0.1:" + server.address().port + "/api/";
+  return url;
+}
+
+test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "inventar-test-"));
+  const url = await start(t, dir);
   let cookie = "";
   async function request(path, method = "GET", body) {
     const form = body instanceof FormData;
@@ -81,6 +87,7 @@ test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
       .status,
     400,
   );
+
   const setup = await request("admin/setup", "POST", credentials);
   assert.equal(setup.status, 200);
   const secondDevice = await api("admin/session");
@@ -98,6 +105,13 @@ test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
     403,
   );
   await unlock(credentials.password);
+  const firstOverview = await api("admin/overview");
+  assert.deepEqual(
+    firstOverview.events
+      .filter((e) => e.level === "version")
+      .map((e) => e.message),
+    ["Version " + firstOverview.version + " erstmals gestartet"],
+  );
   assert.equal((await request("admin/setup", "POST", credentials)).status, 409);
   assert.equal(
     (await api("admin/overview")).archives.filter((a) => a.kind === "weekly")
@@ -289,4 +303,37 @@ test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
   await post("logout");
   assert.equal((await request("admin/overview")).status, 401);
   assert.equal((await api(key)).inUseBy, "C");
+});
+
+test("Versionswechsel wird genau einmal protokolliert", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "inventar-version-"));
+  const db = new DatabaseSync(join(dir, "verwaltung.db"));
+  t.after(() => db.close());
+  // The last release with no explicit version record was 2.2.
+  db.exec(
+    "CREATE TABLE settings_access(id INTEGER PRIMARY KEY, salt TEXT, hash TEXT); INSERT INTO settings_access VALUES(1,NULL,NULL)",
+  );
+  async function overview() {
+    const url = await start(t, dir);
+    const res = await fetch(url + "admin/overview", {
+      headers: { "X-Inventar": "admin" },
+    });
+    assert.equal(res.status, 200);
+    return res.json();
+  }
+  const changes = (data) => data.events.filter((e) => e.level === "version");
+  const initial = await overview();
+  assert.deepEqual(
+    changes(initial).map((e) => e.message),
+    ["Versionswechsel von 2.2 auf " + initial.version],
+  );
+  assert.deepEqual(changes(await overview()), changes(initial));
+  db.prepare("UPDATE app_version SET version=?").run("2.2.0");
+  const next = changes(await overview());
+  assert.equal(next.length, 2);
+  assert.equal(
+    next[0].message,
+    "Versionswechsel von 2.2.0 auf " + initial.version,
+  );
+  assert.ok(next[0].stamp > 0);
 });

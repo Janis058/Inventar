@@ -1,4 +1,4 @@
-# Lagerinventar · Version 2.2
+# Lagerinventar · Version 2.2.1
 
 **Wo liegt die Zange und wer hat den Akkuschrauber?** Lagerinventar organisiert Werkzeuge in Kisten. Du findest ein Werkzeug über seinen Namen oder seine fünfstellige Nummer und siehst, wer es seit wann verwendet. Die App läuft im Browser. Dein Docker-Server speichert den Bestand in SQLite und die Fotos als Dateien.
 
@@ -61,7 +61,9 @@ Wenn zwei Personen dasselbe Werkzeug gleichzeitig ausleihen, übernimmt die App 
 | Papierkorb | Werkzeuge und ganze Kisten mit Inhalt für **30 Tage** wiederherstellen. Nummern und zugeordnete Bilder bleiben reserviert. Wurde auch die Kiste entfernt, stelle sie zuerst wieder her. |
 | Datenaustausch | Excel und Bilder-ZIP importieren oder exportieren. |
 | Passwort | Das gemeinsame Passwort für die Einstellungen festlegen, ändern oder entfernen. |
-| Protokoll | Die letzten 80 Meldungen zu Sicherungen, Passwortänderungen, Wiederherstellungen und Fehlern prüfen. |
+| Protokoll | Die letzten 80 Meldungen zu Versionswechseln, Sicherungen, Passwortänderungen, Wiederherstellungen und Fehlern prüfen. |
+
+Bei einem Versionswechsel zeigt das Protokoll den Zeitpunkt des ersten erfolgreichen Starts mit der neuen Version sowie die bisherige und die neue Versionsnummer. Ein Neustart derselben Version erzeugt keinen weiteren Versionseintrag. Eine Neuinstallation erhält einen Eintrag zum ersten Start.
 
 Die Wiederherstellungsfrist beginnt beim Löschen. Danach entfernt die nächste Wartung den Eintrag aus der Datenbank. Bilder können als ungenutzte Dateien verbleiben. Ältere Sicherungen können weiterhin Namen, Fotos und gelöschte Einträge enthalten.
 

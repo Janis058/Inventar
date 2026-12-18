@@ -280,6 +280,9 @@
 .adm-line button {
   padding: 8px 11px;
 }
+.adm .adm-version {
+  color: #b94a09;
+}
 .adm .adm-ok {
   color: #13734a;
 }

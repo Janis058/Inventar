@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   HardDrive,
   History,
+  GitBranch,
   KeyRound,
   LayoutDashboard,
   Loader2,
@@ -304,6 +305,8 @@ export default function Settings() {
         <div className="adm-line" key={e.id}>
           {e.level === "error" ? (
             <CircleAlert className="adm-red" />
+          ) : e.level === "version" ? (
+            <GitBranch className="adm-version" aria-hidden="true" />
           ) : (
             <Check className="adm-ok" />
           )}
@@ -746,8 +749,8 @@ export default function Settings() {
           {tab === 5 && (
             <Card title="Systemereignisse">
               <p>
-                Die letzten 80 Meldungen zu Sicherungen, Passwortänderungen,
-                Wiederherstellungen und Fehlern.
+                Die letzten 80 Meldungen zu Versionswechseln, Sicherungen,
+                Passwortänderungen, Wiederherstellungen und Fehlern.
               </p>
               {history(data.events)}
             </Card>

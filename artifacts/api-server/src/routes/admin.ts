@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { sqlite, dbPath } from "@workspace/db";
 import { adminRequest, auth } from "../lib/auth";
 import {
+  APP_VERSION,
   Problem,
   control,
   retention,
@@ -38,7 +39,7 @@ admin.get("/overview", (_req, res) => {
     .filter((e) => e.isFile())
     .reduce((n, e) => n + statSync(join(vault, e.name)).size, 0);
   res.json({
-    version: "2.2",
+    version: APP_VERSION,
     checked,
     db,
     images: images.bytes,
