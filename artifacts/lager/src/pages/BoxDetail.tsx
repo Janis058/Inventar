@@ -245,7 +245,7 @@ export default function BoxDetail() {
     if (!deleteToolId) return;
     deleteTool.mutate({ id: deleteToolId }, {
       onSuccess: () => {
-        toast.success("Werkzeug gelöscht");
+        toast.success("Werkzeug im Papierkorb");
         setDeleteToolId(null);
         queryClient.invalidateQueries({ queryKey: getGetBoxQueryKey(boxId) });
       },
@@ -267,10 +267,10 @@ export default function BoxDetail() {
   const onDeleteBox = () => {
     deleteBox.mutate({ id: boxId }, {
       onSuccess: () => {
-        toast.success("Kiste gelöscht");
+        toast.success("Kiste im Papierkorb");
         setLocation("/");
       },
-      onError: () => toast.error("Fehler beim Löschen der Kiste")
+      onError: () => toast.error("Kiste konnte nicht verschoben werden. Bitte Sicherung prüfen.")
     });
   };
 
@@ -604,7 +604,7 @@ export default function BoxDetail() {
           <DialogHeader>
             <DialogTitle>Werkzeug löschen?</DialogTitle>
             <DialogDescription>
-              Diese Aktion kann nicht rückgängig gemacht werden.
+              Das Werkzeug bleibt 30 Tage lang im Papierkorb. Du kannst es in den Einstellungen wiederherstellen.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
@@ -672,7 +672,7 @@ export default function BoxDetail() {
           <DialogHeader>
             <DialogTitle className="text-destructive">Ganze Kiste löschen?</DialogTitle>
             <DialogDescription>
-              Löscht die Kiste <strong>und alle darin enthaltenen Werkzeuge</strong> unwiderruflich.
+              Die Kiste <strong>und alle darin enthaltenen Werkzeuge</strong> bleiben 30 Tage im Papierkorb. Du kannst sie in den Einstellungen gemeinsam wiederherstellen.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">

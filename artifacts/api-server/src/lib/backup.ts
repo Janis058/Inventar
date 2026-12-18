@@ -7,7 +7,11 @@ import { pipeline } from "node:stream/promises";
 import { dbPath, sqlite } from "@workspace/db";
 import type { RequestHandler } from "express";
 
-async function buildArchive(snapshot: string, zip: string, images: string[]) {
+export async function buildArchive(
+  snapshot: string,
+  zip: string,
+  images: string[],
+) {
   const { ZipArchive } = await import("archiver");
   const entries = [];
   for (const url of images) {
@@ -36,27 +40,7 @@ export const downloadBackup: RequestHandler = async (req, res) => {
   try {
     const snapshot = join(temp, "lager.db");
     const zip = join(temp, "inventar.zip");
-    await backup(sqlite, snapshot);
-    const copy = new DatabaseSync(snapshot, { readOnly: true });
-    let images: string[];
-    try {
-      const row = copy.prepare("PRAGMA quick_check").get();
-      if (
-        row?.quick_check !== "ok" ||
-        copy.prepare("PRAGMA foreign_key_check").get()
-      ) {
-        throw new Error("Integritätsprüfung fehlgeschlagen");
-      }
-      copy.prepare("SELECT id FROM boxes LIMIT 1").get();
-      images = copy
-        .prepare(
-          "SELECT DISTINCT image_url FROM tools WHERE image_url IS NOT NULL",
-        )
-        .all()
-        .map((row) => String(row.image_url));
-    } finally {
-      copy.close();
-    }
+    const images = await snapshotOfInventory(snapshot);
     if (full) await buildArchive(snapshot, zip, images);
     if (res.destroyed) return;
     res.set("Cache-Control", "no-store");
@@ -72,14 +56,39 @@ export const downloadBackup: RequestHandler = async (req, res) => {
   } catch (error) {
     console.error("Sicherung fehlgeschlagen", error);
     if (!res.headersSent && !res.destroyed) {
-      res
-        .status(500)
-        .json({
-          error:
-            "Sicherung fehlgeschlagen. Bitte Datenbank und Bilddateien prüfen.",
-        });
+      res.status(500).json({
+        error:
+          "Sicherung fehlgeschlagen. Bitte Datenbank und Bilddateien prüfen.",
+      });
     } else if (!res.destroyed) res.destroy();
   } finally {
     await rm(temp, { recursive: true, force: true, maxRetries: 3 });
   }
 };
+
+export async function snapshotOfInventory(snapshot: string) {
+  await backup(sqlite, snapshot);
+  const copy = new DatabaseSync(snapshot, { readOnly: true });
+  try {
+    const row = copy.prepare("PRAGMA quick_check").get();
+    if (
+      row?.quick_check !== "ok" ||
+      copy.prepare("PRAGMA foreign_key_check").get()
+    ) {
+      throw new Error("Integritätsprüfung fehlgeschlagen");
+    }
+    copy.prepare("SELECT id FROM boxes LIMIT 1").get();
+    return linkedImages(copy);
+  } finally {
+    copy.close();
+  }
+}
+export function linkedImages(db: DatabaseSync) {
+  return db
+    .prepare(
+      `SELECT image_url AS url FROM tools WHERE image_url IS NOT NULL
+ UNION SELECT json_extract(j.value,'$.image_url') AS url FROM trash, json_each(trash.payload,'$.tools') j WHERE json_extract(j.value,'$.image_url') IS NOT NULL`,
+    )
+    .all()
+    .map((r) => String(r.url));
+}

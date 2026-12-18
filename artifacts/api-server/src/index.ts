@@ -1,3 +1,4 @@
+import { maintain, nextWeekly } from "./lib/vault";
 import app from "./app";
 import { logger } from "./lib/logger";
 
@@ -21,5 +22,13 @@ app.listen(port, (err) => {
     process.exit(1);
   }
 
+  // Run on startup, then hourly or at the weekly deadline if it falls sooner.
+  async function scheduleMaintenance() {
+    await maintain();
+    const remaining = nextWeekly() - Date.now();
+    const delay = remaining > 0 ? Math.min(remaining, 3600000) : 3600000;
+    setTimeout(scheduleMaintenance, delay).unref();
+  }
+  void scheduleMaintenance();
   logger.info({ port }, "Server listening");
 });

@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useUpdateTool, type Tool } from "@workspace/api-client-react";
+import { useLoanName } from "@/components/LoanName";
 import { toast } from "sonner";
 
 export function formatInUseSince(iso: string) {
@@ -10,6 +11,7 @@ export function formatInUseSince(iso: string) {
 }
 
 export function useLoan() {
+  const getName = useLoanName();
   const cache = useQueryClient();
   const mutation = useUpdateTool({
     mutation: {
@@ -31,20 +33,16 @@ export function useLoan() {
   });
   function toggleInUse(tool: Pick<Tool, "id" | "inUse" | "inUseSince">) {
     if (mutation.isPending) return;
-    const cookie = document.cookie
-      .split("; ")
-      .find((c) => c.startsWith("lager_username="));
-    const name =
-      cookie &&
-      decodeURIComponent(cookie.slice("lager_username=".length)).trim();
-    if (!tool.inUse && !name) {
-      toast.error("Bitte die Seite neu laden und deinen Namen eingeben.");
+    if (tool.inUse) {
+      mutation.mutate({
+        id: tool.id,
+        data: { inUse: false, expectedInUseSince: tool.inUseSince ?? null },
+      });
       return;
     }
-    const data = tool.inUse
-      ? { inUse: false, expectedInUseSince: tool.inUseSince ?? null }
-      : { inUse: true, inUseBy: name };
-    mutation.mutate({ id: tool.id, data });
+    getName((name) =>
+      mutation.mutate({ id: tool.id, data: { inUse: true, inUseBy: name } }),
+    );
   }
   return { toggleInUse, loanPending: mutation.isPending };
 }

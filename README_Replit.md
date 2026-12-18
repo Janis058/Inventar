@@ -14,7 +14,7 @@ in einer SQLite-Datei gespeichert — keine Cloud, keine externen Dienste.
 - **In-Gebrauch-Markierung** — Werkzeuge als aktiv markieren, Übersicht auf der Startseite
 - **Excel-Import** — `.xlsx`-Datei importieren (Spalten: `Name`, `Kiste`, `Notizen`)
 - **Excel-Export** — Werkzeugliste als `.xlsx` herunterladen
-- **Datensicherung** — SQLite-Datei als Backup herunterladen
+- **Datensicherung** — Wöchentliche Sicherungen und manueller ZIP-Download in den Einstellungen
 
 ---
 
@@ -143,7 +143,7 @@ Alle Endpunkte sind unter `/api/` erreichbar.
 
 ## Excel-Import Format
 
-Die Import-Funktion (erreichbar über den Menüpunkt **Daten**) erwartet eine `.xlsx`-Datei mit folgenden Spalten:
+Die Import-Funktion (erreichbar über den Menüpunkt **Einstellungen → Datenaustausch**) erwartet eine `.xlsx`-Datei mit folgenden Spalten:
 
 | Spalte    | Pflicht | Beschreibung        |
 |-----------|---------|---------------------|

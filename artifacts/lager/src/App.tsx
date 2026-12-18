@@ -1,16 +1,19 @@
-import { Route, Switch, Router as WouterRouter } from 'wouter';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from '@/components/ui/toaster';
-import { Shell } from '@/components/layout/Shell';
+import { Redirect, Route, Switch, Router as WouterRouter } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { Shell } from "@/components/layout/Shell";
 
-import Home from '@/pages/Home';
-import BoxDetail from '@/pages/BoxDetail';
-import NotFound from '@/pages/NotFound';
+import { lazy, Suspense } from "react";
+const Settings = lazy(() => import("@/pages/Settings"));
+import Home from "@/pages/Home";
+import BoxDetail from "@/pages/BoxDetail";
+import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
+      refetchInterval: 15000,
       retry: 1,
     },
   },
@@ -20,6 +23,18 @@ function Router() {
   return (
     <Shell>
       <Switch>
+        <Route path="/admin">
+          <Redirect to="/einstellungen" replace />
+        </Route>
+        <Route path="/einstellungen">
+          <Suspense
+            fallback={
+              <p className="p-8 text-center">Einstellungen werden geladen …</p>
+            }
+          >
+            <Settings />
+          </Suspense>
+        </Route>
         <Route path="/" component={Home} />
         <Route path="/boxes/:id" component={BoxDetail} />
         <Route component={NotFound} />
@@ -31,7 +46,7 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <Router />
       </WouterRouter>
       <Toaster />

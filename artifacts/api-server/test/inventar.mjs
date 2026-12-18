@@ -1,4 +1,5 @@
 // Build the API first, then run node --test test/inventar.mjs from artifacts/api-server.
+import { randomBytes } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -10,10 +11,11 @@ import { once } from "node:events";
 import unzipper from "unzipper";
 import XLSX from "xlsx";
 
-test("Version 2.1 – Ausleihe, Sicherung und Import", async (t) => {
+test("Version 2.2 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "inventar-test-"));
   Object.assign(process.env, {
     DB_DIR: dir,
+    INVENTAR_SETUP_TOKEN: "",
     NODE_ENV: "production",
     PORT: "8080",
     LOG_LEVEL: "silent",
@@ -34,11 +36,16 @@ test("Version 2.1 – Ausleihe, Sicherung und Import", async (t) => {
   t.after(() => server.close());
   if (!server.listening) await once(server, "listening");
   const url = "http://127.0.0.1:" + server.address().port + "/api/";
+  let cookie = "";
   async function request(path, method = "GET", body) {
     const form = body instanceof FormData;
     return fetch(url + path, {
       method,
-      headers: form ? {} : { "Content-Type": "application/json" },
+      headers: {
+        "X-Inventar": "admin",
+        cookie,
+        ...(form ? {} : { "Content-Type": "application/json" }),
+      },
       body: form ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(10000),
     });
@@ -46,7 +53,7 @@ test("Version 2.1 – Ausleihe, Sicherung und Import", async (t) => {
   async function api(...args) {
     const res = await request(...args);
     assert.ok(res.ok, args[0] + " HTTP " + res.status);
-    return res.headers.get("content-type").includes("json")
+    return res.headers.get("content-type")?.includes("json")
       ? res.json()
       : Buffer.from(await res.arrayBuffer());
   }
@@ -56,6 +63,47 @@ test("Version 2.1 – Ausleihe, Sicherung und Import", async (t) => {
     return data;
   }
 
+  assert.equal((await request("admin/overview")).status, 401);
+  assert.equal((await request("backup")).status, 401);
+  assert.equal((await request("export")).status, 401);
+  const credentials = {
+    name: "test",
+    password: randomBytes(26).toString("hex"),
+  };
+  assert.equal((await api("admin/session")).setup, true);
+  assert.equal(
+    (await request("admin/setup", "POST", { name: " ", withoutPassword: true }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await request("admin/setup", "POST", { name: "Test", password: "" }))
+      .status,
+    400,
+  );
+  const setup = await request("admin/setup", "POST", credentials);
+  assert.equal(setup.status, 200);
+  const secondDevice = await api("admin/session");
+  assert.equal(secondDevice.setup, false);
+  assert.equal(secondDevice.protected, true);
+  assert.equal(secondDevice.unlocked, false);
+  assert.equal((await request("admin/overview")).status, 401);
+  async function unlock(password) {
+    const login = await request("admin/login", "POST", { password });
+    assert.equal(login.status, 200);
+    cookie = login.headers.get("set-cookie").split(";")[0];
+  }
+  assert.equal(
+    (await request("admin/login", "POST", { password: "?" })).status,
+    403,
+  );
+  await unlock(credentials.password);
+  assert.equal((await request("admin/setup", "POST", credentials)).status, 409);
+  assert.equal(
+    (await api("admin/overview")).archives.filter((a) => a.kind === "weekly")
+      .length,
+    1,
+  );
   const box = await api("boxes", "POST", { name: "K1", description: "Fach 4" });
   await api("boxes", "POST", { name: "Leer" });
   const tool = await api("tools", "POST", {
@@ -162,5 +210,83 @@ test("Version 2.1 – Ausleihe, Sicherung und Import", async (t) => {
   assert.equal((await upload(input)).imported, 0);
   assert.equal((await api("stats")).totalBoxes, 3);
   assert.equal((await api("stats")).totalTools, 2);
+  const admin = () => api("admin/overview");
+  const post = (path, body = {}) => api("admin/" + path, "POST", body);
+  const { id } = await post("backups");
+  await api(key, "DELETE");
+  assert.equal((await request(key)).status, 404);
+  const trash = (await admin()).trash[0];
+  assert.equal(trash.expires - trash.deleted, 30 * 86400000);
+  assert.equal((await upload(exported)).imported, 0);
+  await post("trash/" + trash.id + "/restore");
+  assert.equal((await api(key)).imageUrl, withImage.imageUrl);
+  await api("boxes/" + box.id, "DELETE");
+  const group = (await admin()).trash[0];
+  assert.equal(group.kind, "box");
+  assert.equal((await request(key)).status, 404);
+  await post("trash/" + group.id + "/restore");
+  assert.equal((await api(key)).inUseBy, "C");
+  await api(key, "PATCH", { name: "Changed" });
+  assert.equal(
+    (await request("admin/backups/" + id + "/restore", "POST", {})).status,
+    400,
+  );
+  await post("backups/" + id + "/restore", { confirm: "WIEDERHERSTELLEN" });
+  assert.equal((await api(key)).name, tool.name);
+  assert.deepEqual(await api(withImage.imageUrl.slice(5)), png);
+  await post("retention", { weeks: 4 });
+  assert.equal((await admin()).retention, 4);
+  assert.equal(
+    (
+      await request("admin/password", "POST", {
+        current: "wrong",
+        withoutPassword: true,
+      })
+    ).status,
+    403,
+  );
+  await post("password", {
+    current: credentials.password,
+    withoutPassword: true,
+  });
+  cookie = "";
+  assert.equal((await api("admin/session")).setup, false);
+  assert.equal((await api("admin/session")).protected, false);
+  assert.equal((await admin()).retention, 4);
+  assert.equal((await request("admin/setup", "POST", credentials)).status, 409);
+  const short = randomBytes(1).toString("hex")[0];
+  await post("password", { password: short });
+  assert.equal((await request("admin/overview")).status, 401);
+  await unlock(short);
+  const long = randomBytes(180).toString("hex");
+  await post("password", { current: short, password: long });
+  assert.equal((await request("admin/overview")).status, 401);
+  await unlock(long);
+  const expiredDb = new DatabaseSync(join(dir, "lager.db"));
+  await api(key, "DELETE");
+  const expired = (await admin()).trash[0];
+  expiredDb
+    .prepare("UPDATE trash SET deleted_at=? WHERE id=?")
+    .run(Date.now() - 30 * 86400000, expired.id);
+  expiredDb.close();
+  assert.equal((await admin()).trash.length, 0);
+  assert.equal(
+    (await request("admin/trash/" + expired.id + "/restore", "POST", {}))
+      .status,
+    404,
+  );
+  await post("backups/" + id + "/restore", { confirm: "WIEDERHERSTELLEN" });
+  writeFileSync(join(dir, "backups", id + ".zip"), "invalid");
+  assert.equal(
+    (
+      await request("admin/backups/" + id + "/restore", "POST", {
+        confirm: "WIEDERHERSTELLEN",
+      })
+    ).status,
+    409,
+  );
+  assert.equal((await api(key)).name, tool.name);
+  await post("logout");
+  assert.equal((await request("admin/overview")).status, 401);
   assert.equal((await api(key)).inUseBy, "C");
 });

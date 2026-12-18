@@ -1,4 +1,4 @@
-# Lagerinventar · Version 2.1
+# Lagerinventar · Version 2.2
 
 **Wo liegt die Zange und wer hat den Akkuschrauber?** Lagerinventar organisiert Werkzeuge in Kisten. Du findest ein Werkzeug über seinen Namen oder seine fünfstellige Nummer und siehst, wer es seit wann verwendet. Die App läuft im Browser. Dein Docker-Server speichert den Bestand in SQLite und die Fotos als Dateien.
 
@@ -23,13 +23,13 @@ docker compose ps
 Eine neue Installation mit leerem Datenordner startet mit **0 Kisten und 0 Werkzeugen**.
 
 > [!WARNING]
-> Version 2.1 hat keine Anmeldung oder Rollen. Wer die App erreichen kann, kann Bestände ändern, löschen und Sicherungen herunterladen. Gib die App nur für vertrauenswürdige Personen frei. Für die Nutzung auf einem einzelnen Rechner kannst du [den Zugriff auf localhost beschränken](README_Docker.md#netzwerkzugriff).
+> Der Passwortschutz ist für die Einstellungen optional. Ohne Passwort können alle mit Zugriff auf die Website auch Sicherungen wiederherstellen und das Passwort ändern. Wer die App erreicht, kann weiterhin Bestände einsehen, bearbeiten, ausleihen und in den Papierkorb verschieben. Begrenze den Zugriff auf vertrauenswürdige Personen oder [auf den lokalen Rechner](README_Docker.md#netzwerkzugriff).
 
 ## Bedienung
 
 ### Die erste Kiste einrichten
 
-1. **Namen eingeben.** Beim ersten Öffnen fragt die App „Wie heißt du?“. Der Browser merkt sich den Namen per Cookie für ein Jahr. Bei einer Ausleihe wird er für die anderen Nutzer sichtbar.
+1. **Einmal einrichten.** Beim allerersten Aufruf gibst du deinen Namen ein. Wähle ein Passwort für die Einstellungen oder ausdrücklich **Ohne Passwort fortfahren**. Erst nach dem Speichern öffnet sich das Inventar. Die Wahl gilt für die gesamte Installation und bleibt nach einem Neustart erhalten. Weitere Geräte öffnen direkt das Inventar. Sie fragen bei der ersten Ausleihe nach dem Namen, den der jeweilige Browser ein Jahr lang speichert.
 2. **Kiste anlegen.** Wähle **Erste Kiste anlegen** oder **Neue Kiste**. Als Namen kannst du etwa „Elektrowerkzeuge“ und als Beschreibung „Regal 2, Fach oben“ eintragen. Eindeutige Kistennamen erleichtern den Excel-Import.
 3. **Werkzeug hinzufügen.** Öffne die Kiste und tippe unten rechts auf **+**. Gib die Bezeichnung und optional eine Notiz ein. Beim Speichern erhält das Werkzeug automatisch eine eindeutige fünfstellige Nummer.
 4. **Foto ergänzen.** Tippe auf die Kamera am Werkzeug. Ein vorhandenes Bild kannst du durch Antippen vergrößern. Über die Kamera lässt es sich ersetzen.
@@ -47,28 +47,45 @@ Gib auf der Startseite einen Teil des Namens oder der Nummer ein. Für die Numme
 | Werkzeug umräumen | Wähle **Verschieben** und dann die Zielkiste. Die Werkzeugnummer bleibt erhalten. |
 | Kiste umbenennen | Wähle den Stift neben dem Kistennamen. |
 
-Wenn zwei Personen dasselbe Werkzeug gleichzeitig ausleihen, übernimmt die App die erste erfolgreiche Anfrage. Das zweite Gerät erhält einen Hinweis und lädt den aktuellen Stand. Die App speichert die **aktuelle Ausleihe**. Einen Verlauf früherer Ausleihen gibt es in Version 2.1 noch nicht.
+Wenn zwei Personen dasselbe Werkzeug gleichzeitig ausleihen, übernimmt die App die erste erfolgreiche Anfrage. Das zweite Gerät erhält einen Hinweis und lädt den aktuellen Stand. Die App speichert die **aktuelle Ausleihe**. Einen Verlauf früherer Ausleihen gibt es in Version 2.2 noch nicht.
 
 > [!CAUTION]
-> Beim Löschen einer Kiste werden auch alle darin enthaltenen Werkzeuge gelöscht. Verschiebe vorher die Werkzeuge, die du behalten möchtest. Es gibt keinen Papierkorb.
+## Einstellungen
+
+Öffne oben **Einstellungen** oder rufe `/einstellungen` auf. Falls der Passwortschutz aktiv ist, gib nur das Passwort ein. Ein Benutzername ist nicht erforderlich. Die Schaltfläche **Sperren** beendet die Freigabe auf diesem Gerät. Unter **Passwort** kannst du den Schutz später aktivieren, ändern oder nach Bestätigung entfernen. [Hinweise zur Ersteinrichtung in Docker](README_Docker.md#ersteinrichtung)
+
+| Bereich | Was du dort tun kannst |
+| --- | --- |
+| Übersicht | Letzte und nächste Sicherung, Datenbankprüfung und Speicherbelegung prüfen. Ungenutzte Fotos ab einem Dateialter von 30 Tagen lassen sich nach Bestätigung in ein separates Bilderarchiv verschieben. |
+| Sicherungen | Sofort sichern, ZIP herunterladen, Wochenstände begrenzen oder den Bestand zurücksetzen. |
+| Papierkorb | Werkzeuge und ganze Kisten mit Inhalt für **30 Tage** wiederherstellen. Nummern und zugeordnete Bilder bleiben reserviert. Wurde auch die Kiste entfernt, stelle sie zuerst wieder her. |
+| Datenaustausch | Excel und Bilder-ZIP importieren oder exportieren. |
+| Passwort | Das gemeinsame Passwort für die Einstellungen festlegen, ändern oder entfernen. |
+| Protokoll | Die letzten 80 Meldungen zu Sicherungen, Passwortänderungen, Wiederherstellungen und Fehlern prüfen. |
+
+Die Wiederherstellungsfrist beginnt beim Löschen. Danach entfernt die nächste Wartung den Eintrag aus der Datenbank. Bilder können als ungenutzte Dateien verbleiben. Ältere Sicherungen können weiterhin Namen, Fotos und gelöschte Einträge enthalten.
 
 ## Sicherungen und Exporte
 
-Öffne oben rechts **Daten**. Für einen Umzug oder vor einem Update wählst du **Sicherung herunterladen**. Die anderen beiden Downloads sind für den gezielten Austausch einzelner Daten gedacht.
+Unter **Einstellungen → Sicherungen** legt **Jetzt sichern** einen neuen Stand an. Lade ihn über das Downloadsymbol herunter. Die beiden anderen Downloads findest du unter **Einstellungen → Datenaustausch**.
 
 | Download | Inhalt | Wofür eignet er sich? |
 | --- | --- | --- |
-| **Sicherung herunterladen** | ZIP mit `lager.db` und allen zugeordneten Bildern. Enthält auch leere Kisten, Beschreibungen, Nummern, Notizen und laufende Ausleihen. | Bestand sichern, umziehen oder wiederherstellen |
-| **Excel herunterladen** | Eine Zeile pro Werkzeug mit Name, Kiste, Notizen und Nummer | Liste prüfen, ausdrucken oder neue Werkzeuge vorbereiten |
-| **Bilder als ZIP herunterladen** | Bilddateien mit der jeweiligen Werkzeugnummer als Dateinamen | Fotos gesammelt übertragen oder austauschen |
+| **Sicherungen → ZIP herunterladen** | ZIP mit `lager.db` und allen zugeordneten Bildern. Enthält auch leere Kisten, Beschreibungen, Nummern, Notizen und laufende Ausleihen sowie den Papierkorb. | Bestand sichern, umziehen oder wiederherstellen |
+| **Excel-Datei → Exportieren** | Eine Zeile pro Werkzeug mit Name, Kiste, Notizen und Nummer | Liste prüfen, ausdrucken oder neue Werkzeuge vorbereiten |
+| **Bilder-ZIP → Exportieren** | Bilddateien mit der jeweiligen Werkzeugnummer als Dateinamen | Fotos gesammelt übertragen oder austauschen |
 
 **Warum zwei ZIP-Dateien?** Die Sicherung bewahrt die Verknüpfungen zwischen Datenbank und Bilddateien. Das Bilder-ZIP ordnet Fotos anhand der Werkzeugnummer einem bereits vorhandenen Bestand zu. Auch Excel und Bilder-ZIP zusammen enthalten keine laufenden Ausleihen oder leeren Kisten.
 
-Die Sicherung wird manuell erstellt. Bewahre sie außerhalb des Projektordners auf und schütze sie vor fremdem Zugriff, da sie Namen und Fotos enthalten kann. Eine vollständige Sicherung wird über den [Docker-Datenordner wiederhergestellt](README_Docker.md#wiederherstellung). **Bilder-ZIP importieren** ist ausschließlich für das separate Fotoarchiv gedacht.
+Der Server sichert beim ersten Start und danach **alle sieben Tage**, auch ohne geöffneten Browser. Er holt verpasste Termine beim nächsten Start nach. Standardmäßig bleiben acht Wochenstände erhalten. Du kannst zwischen 1 und 52 wählen. Die neue Grenze gilt ab der nächsten Wochensicherung. Vor Importen, dem Löschen einer ganzen Kiste und der Wiederherstellung legt die App zusätzlich eine Sicherung an. Davon bleiben die letzten zehn erhalten. Manuelle Sicherungen werden dauerhaft gespeichert.
+
+**Wiederherstellen** ersetzt den aktuellen Bestand einschließlich Ausleihen und Papierkorb. Prüfe den Zeitpunkt und bestätige mit dem angezeigten Wort. Die App prüft die gespeicherte ZIP vorab. Einstellungen und Passwortschutz bleiben erhalten. Für heruntergeladene ZIPs oder einen Serverwechsel nutze die [Anleitung zur Wiederherstellung](README_Docker.md#wiederherstellung).
+
+**Wichtig** – Die Sicherungen liegen auf demselben Datenträger wie die Anwendung. Kopiere sie regelmäßig auf ein separates Gerät und schütze sie vor fremdem Zugriff. Für einen vollständigen Umzug einschließlich Einstellungen und Sicherungshistorie sichere den gesamten Datenordner bei gestoppter App.
 
 ## Excel-Import
 
-Am einfachsten lädst du zuerst über **Daten → Excel herunterladen** eine Vorlage herunter. Die App liest das erste Tabellenblatt einer `.xlsx`- oder `.xls`-Datei. Die erste Zeile enthält die Spaltenüberschriften. Die Datei darf bis zu 50 MiB groß sein.
+Am einfachsten lädst du zuerst über **Einstellungen → Datenaustausch → Excel-Datei → Exportieren** eine Vorlage herunter. Die App liest das erste Tabellenblatt einer `.xlsx`- oder `.xls`-Datei. Die erste Zeile enthält die Spaltenüberschriften. Die Datei darf bis zu 50 MiB groß sein.
 
 | Name | Kiste | Notizen | Nummer |
 | --- | --- | --- | --- |
@@ -78,7 +95,7 @@ Am einfachsten lädst du zuerst über **Daten → Excel herunterladen** eine Vor
 
 **Name** und **Kiste** sind Pflichtfelder. **Notizen** und **Nummer** sind optional. Im Beispiel bekommen die beiden baugleichen Seitenschneider eigene Nummern. Für die Wasserwaage vergibt die App automatisch eine freie Nummer. Fehlende Kisten legt sie beim Import neuer Werkzeuge an.
 
-Wähle **Daten → Excel importieren** und öffne die Datei. Das Ergebnis zeigt, wie viele Einträge hinzugefügt wurden, bereits vorhanden waren oder Fehler enthielten. Unter **Hinweise** findest du die betroffenen Zeilen.
+Wähle **Einstellungen → Datenaustausch → Excel-Datei → Importieren** und öffne die Datei. Das Ergebnis zeigt, wie viele Einträge hinzugefügt wurden, bereits vorhanden waren oder Fehler enthielten. Fehler erscheinen direkt unter dem Import.
 
 | Inhalt der Zeile | Ergebnis |
 | --- | --- |
@@ -98,7 +115,7 @@ Für mehrere Fotos auf einmal eignet sich das Bilder-ZIP.
 
 1. Prüfe die Werkzeugnummern im Excel-Export. Bei einer Übernahme in ein leeres Inventar importierst du zuerst die Werkzeuge mit ihren Nummern.
 2. Benenne jede Bilddatei nach der passenden Nummer, etwa `48216.jpg` oder `48217.png`. Verwende pro Werkzeug ein Bild.
-3. Packe die Bilder in ein ZIP und öffne **Daten → Bilder-ZIP importieren**.
+3. Packe die Bilder in ein ZIP und öffne **Einstellungen → Datenaustausch → Bilder-ZIP → Importieren**.
 
 Das Bilder-ZIP darf bis zu 200 MiB groß sein. Unterstützt werden JPG, JPEG, PNG, WebP und GIF. Dateinamen ohne fünfstellige Nummer und Bilder zu unbekannten Nummern werden übersprungen. Ein passender Treffer ersetzt die bisherige Bildzuordnung. Sichere den Bestand vor einem größeren Austausch.
 
@@ -122,6 +139,6 @@ Die Oberfläche verwendet React 19, Vite und Tailwind CSS. Die API läuft mit No
 | API | [Routen für Werkzeuge, Kisten, Importe und Exporte](artifacts/api-server/src/routes/) |
 | Datenhaltung | [Initialisierung und Migrationen](lib/db/src/index.ts) · [Sicherungslogik](artifacts/api-server/src/lib/backup.ts) |
 | Betrieb | [Docker-Anleitung](README_Docker.md) · [Compose-Datei](docker-compose.yml) · [Dockerfile](Dockerfile) |
-| Tests | [Integrationstest für Version 2.1](artifacts/api-server/test/inventar.mjs) |
+| Tests | [Integrationstest für Version 2.2](artifacts/api-server/test/inventar.mjs) |
 
-Der Integrationstest verwendet ein temporäres Datenverzeichnis. Er prüft unter anderem gleichzeitige Ausleihen, Bild-Uploads, den Inhalt der Sicherungsdateien und wiederholte Excel-Importe. Nach Installation der Workspace-Abhängigkeiten und dem Bau der API kannst du ihn im Projektordner mit `node --test artifacts/api-server/test/inventar.mjs` ausführen.
+Der Docker-Build führt den Integrationstest automatisch aus. Er verwendet ein temporäres Datenverzeichnis. Er prüft unter anderem gleichzeitige Ausleihen, Bild-Uploads, den Inhalt der Sicherungsdateien und wiederholte Excel-Importe. Nach Installation der Workspace-Abhängigkeiten und dem Bau der API kannst du ihn im Projektordner mit `node --test artifacts/api-server/test/inventar.mjs` ausführen.

@@ -1,3 +1,4 @@
+import { discard } from "../lib/trash";
 import { Router, type IRouter } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, sqlite, boxesTable, toolsTable } from "@workspace/db";
@@ -19,10 +20,16 @@ import {
 import { TOOL_SELECT_SQL, getToolRow, type ToolRow } from "../lib/tool-query";
 
 /** Generate a unique 5-digit tool number (10000–99999). */
-function generateNummer(sqlt: typeof import("@workspace/db")["sqlite"]): number {
+function generateNummer(
+  sqlt: (typeof import("@workspace/db"))["sqlite"],
+): number {
   for (let i = 0; i < 200; i++) {
     const n = Math.floor(Math.random() * 90000) + 10000;
-    const existing = sqlt.prepare(`SELECT id FROM tools WHERE nummer = ?`).get(n);
+    const existing = sqlt
+      .prepare(
+        `SELECT nummer FROM tools WHERE nummer = ? UNION ALL SELECT nummer FROM trash_numbers WHERE nummer = ?`,
+      )
+      .get(n, n);
     if (!existing) return n;
   }
   throw new Error("Konnte keine eindeutige Werkzeugnummer generieren");
@@ -61,15 +68,17 @@ router.get("/tools", (_req, res): void => {
   const tools =
     params.data.boxId != null
       ? (sqlite
-          .prepare(`${TOOL_SELECT_SQL} WHERE t.box_id = ? ORDER BY t.in_use DESC, t.name`)
+          .prepare(
+            `${TOOL_SELECT_SQL} WHERE t.box_id = ? ORDER BY t.in_use DESC, t.name`,
+          )
           .all(params.data.boxId) as ToolRow[])
       : params.data.inUse === true
-      ? (sqlite
-          .prepare(`${TOOL_SELECT_SQL} WHERE t.in_use = 1 ORDER BY t.name`)
-          .all() as ToolRow[])
-      : (sqlite
-          .prepare(`${TOOL_SELECT_SQL} ORDER BY t.in_use DESC, t.name`)
-          .all() as ToolRow[]);
+        ? (sqlite
+            .prepare(`${TOOL_SELECT_SQL} WHERE t.in_use = 1 ORDER BY t.name`)
+            .all() as ToolRow[])
+        : (sqlite
+            .prepare(`${TOOL_SELECT_SQL} ORDER BY t.in_use DESC, t.name`)
+            .all() as ToolRow[]);
 
   res.json(ListToolsResponse.parse(tools));
 });
@@ -146,7 +155,9 @@ router.patch("/tools/:id", async (req, res): Promise<void> => {
   const id = params.data.id;
   const borrower = inUseBy?.trim();
   if (inUse === true && (!borrower || borrower.length > 40)) {
-    res.status(400).json({ error: "Für die Ausleihe ist ein Name erforderlich." });
+    res
+      .status(400)
+      .json({ error: "Für die Ausleihe ist ein Name erforderlich." });
     return;
   }
   if (inUse === undefined && !Object.keys(fields).length) {
@@ -159,16 +170,22 @@ router.patch("/tools/:id", async (req, res): Promise<void> => {
   const guard = [eq(toolsTable.id, id)];
   if (inUse !== undefined) guard.push(eq(toolsTable.inUse, !inUse));
   if (inUse === false && expectedInUseSince !== undefined) {
-    guard.push(expectedInUseSince === null
-      ? isNull(toolsTable.inUseSince)
-      : eq(toolsTable.inUseSince, expectedInUseSince));
+    guard.push(
+      expectedInUseSince === null
+        ? isNull(toolsTable.inUseSince)
+        : eq(toolsTable.inUseSince, expectedInUseSince),
+    );
   }
-  const loan = inUse === undefined ? {} : {
-    inUse,
-    inUseBy: inUse ? borrower! : null,
-    inUseSince: inUse ? new Date().toISOString() : null,
-  };
-  const [updated] = await db.update(toolsTable)
+  const loan =
+    inUse === undefined
+      ? {}
+      : {
+          inUse,
+          inUseBy: inUse ? borrower! : null,
+          inUseSince: inUse ? new Date().toISOString() : null,
+        };
+  const [updated] = await db
+    .update(toolsTable)
     .set({ ...fields, ...loan })
     .where(and(...guard))
     .returning({ id: toolsTable.id });
@@ -179,7 +196,9 @@ router.patch("/tools/:id", async (req, res): Promise<void> => {
     return;
   }
   if (!updated) {
-    res.status(409).json({ error: "Die Ausleihe hat sich inzwischen geändert." });
+    res
+      .status(409)
+      .json({ error: "Die Ausleihe hat sich inzwischen geändert." });
     return;
   }
   res.json(UpdateToolResponse.parse(current));
@@ -193,10 +212,7 @@ router.delete("/tools/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [tool] = await db
-    .delete(toolsTable)
-    .where(eq(toolsTable.id, params.data.id))
-    .returning();
+  const tool = discard("tool", params.data.id);
 
   if (!tool) {
     res.status(404).json({ error: "Tool not found" });

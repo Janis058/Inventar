@@ -14,7 +14,7 @@ Die folgenden Beispiele verwenden die [mitgelieferte Compose-Datei](docker-compo
 
 ## Netzwerkzugriff
 
-Die Vorgabe `3000:8080` veröffentlicht die App auf den Netzwerkschnittstellen des Hosts. Die App selbst prüft keine Benutzerrechte. Soll sie nur auf dem Docker-Rechner erreichbar sein, ändere im Dienst `inventar2` den Abschnitt `ports` vor dem ersten Start wie folgt.
+Die Vorgabe `3000:8080` veröffentlicht die App auf den Netzwerkschnittstellen des Hosts. Die normale Inventarverwaltung ist für alle erreichbaren Geräte offen. Du kannst die Einstellungen mit einem gemeinsamen Passwort schützen. Soll sie nur auf dem Docker-Rechner erreichbar sein, ändere im Dienst `inventar2` den Abschnitt `ports` vor dem ersten Start wie folgt.
 
 ```yaml
 ports:
@@ -22,6 +22,15 @@ ports:
 ```
 
 Bei einem belegten Port kannst du die linke Portnummer ändern, etwa auf `127.0.0.1:3100:8080`. Die App erreichst du dann unter `http://127.0.0.1:3100`. Die mitgelieferte Compose-Datei setzt die Ports direkt. Eine Änderung von `PORT` in einer `.env`-Datei allein ändert die Zuordnung nicht. Siehe auch [Docker zur Portfreigabe](https://docs.docker.com/engine/network/port-publishing/).
+
+## Ersteinrichtung
+
+Beim ersten Besuch wählt die erste Person, die das Formular abschließt, den Passwortschutz für alle Geräte. Beschränke den Zugriff bis dahin auf vertrauenswürdige Geräte. Für die spätere Nutzung über das Netzwerk empfiehlt sich HTTPS. Bei einem HTTPS-Proxy leite den ursprünglichen Host-Header weiter und setze `SECURE_COOKIE=1`.
+
+- Gib deinen Namen ein und wähle ein Passwort oder **Ohne Passwort fortfahren**. Ohne Passwort kann jeder mit Zugriff auf die Anwendung sämtliche Einstellungen ändern und Sicherungen wiederherstellen.
+- Optional kannst du die erste Einrichtung mit `INVENTAR_SETUP_TOKEN` absichern. Erzeuge dafür vor dem Start einen zufälligen Schlüssel, beispielsweise mit `openssl rand -hex 32`, und trage ihn als Wert in die geschützte lokale `.env` neben der Compose-Datei ein. Nur dann erscheint ein zusätzliches Feld für den Schlüssel. Die Datei gehört nicht ins Repository.
+- Das Inventar speichert die Wahl in `verwaltung.db`. Bewahre diese Datei im eingebundenen Datenordner auf. Weitere Geräte sehen die Ersteinrichtung nicht mehr. Nach acht Stunden oder einem Neustart müssen geschützte Einstellungen erneut entsperrt werden.
+- Bereits eingerichtete Installationen der Vorschau akzeptieren die bisherigen Passwörter ohne Benutzernamen. Die erste Änderung unter **Einstellungen → Passwort** ersetzt alle alten Zugänge durch die neue gemeinsame Wahl.
 
 ## Datenordner
 
@@ -39,6 +48,8 @@ data/
 ├── lager.db          Kisten, Werkzeuge, Notizen und aktuelle Ausleihen
 ├── lager.db-wal      Änderungen, die noch in der Protokolldatei liegen können
 ├── lager.db-shm      Hilfsdatei für den gemeinsamen Zugriff
+├── verwaltung.db     Passwortschutz, Einstellungen, Prüfsummen und Protokoll
+├── backups/          Wochenstände, manuelle Sicherungen und Sicherheitskopien
 └── images/           Hochgeladene Bilddateien
 ```
 
@@ -63,7 +74,7 @@ docker image tag "$(docker inspect Inventar --format '{{.Image}}')" "inventar2:v
 
 ### 2. Bestand sichern
 
-Ab Version 2.1 kannst du während des Betriebs über **Daten → Sicherung herunterladen** eine geprüfte Datenbankkopie mit den zugeordneten Bildern herunterladen. Für den Wechsel von einer älteren Version sichere den gesamten Datenordner bei gestoppter Anwendung. So bleiben auch frühere Bilddateien und vorhandene SQLite-Begleitdateien erhalten.
+Version 2.2 erweitert die Inventardatenbank um Papierkorb und reservierte Nummern. Für einen Rückweg zur bisherigen Version brauchst du eine Kopie aus der Zeit vor dem ersten Start der neuen Version. Sichere deshalb den gesamten Datenordner bei gestoppter Anwendung.
 
 Das Beispiel setzt voraus, dass der geprüfte Host-Pfad genau `./data` entspricht. Es erstellt eine private Kopie im übergeordneten Verzeichnis. Bei einer abweichenden Einbindung passe den Quellpfad an.
 
@@ -111,7 +122,9 @@ docker inspect Inventar --format '{{range .Mounts}}{{println .Source "->" .Desti
 
 ## Wiederherstellung
 
-Version 2.1 stellt eine vollständige Sicherung über das Dateisystem wieder her. **Bilder-ZIP importieren** ist nur für Bilddateien mit Werkzeugnummern gedacht.
+Für eine vorhandene Sicherung derselben Installation öffne **Einstellungen → Sicherungen**. Wähle den gewünschten Stand und bestätige die Wiederherstellung. Die App prüft die Prüfsumme und die Datenbank, sichert den aktuellen Bestand und übernimmt die Daten. Das Bilder-ZIP unter Datenaustausch eignet sich ausschließlich für Bilddateien mit Werkzeugnummern.
+
+Verwende die folgenden Schritte bei einem Gerätewechsel, einer externen ZIP oder einem defekten Datenordner. Eine Inventar-ZIP enthält weder Passwortschutz noch Sicherungshistorie. Richte den [Passwortschutz](#ersteinrichtung) nach einer reinen ZIP-Wiederherstellung neu ein. Eine vollständige Ordnerkopie enthält auch die Einstellungen.
 
 ### Sicherung vorbereiten
 

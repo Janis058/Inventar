@@ -1,3 +1,5 @@
+import { safety } from "../lib/vault";
+import { discard } from "../lib/trash";
 import { TOOL_SELECT_SQL, type ToolRow } from "../lib/tool-query";
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
@@ -64,13 +66,17 @@ router.get("/boxes/:id", async (req, res): Promise<void> => {
   }
 
   const box = sqlite
-    .prepare(`SELECT id, name, description, created_at AS createdAt FROM boxes WHERE id = ?`)
-    .get(params.data.id) as {
-    id: number;
-    name: string;
-    description: string | null;
-    createdAt: string;
-  } | undefined;
+    .prepare(
+      `SELECT id, name, description, created_at AS createdAt FROM boxes WHERE id = ?`,
+    )
+    .get(params.data.id) as
+    | {
+        id: number;
+        name: string;
+        description: string | null;
+        createdAt: string;
+      }
+    | undefined;
 
   if (!box) {
     res.status(404).json({ error: "Box not found" });
@@ -117,24 +123,35 @@ router.patch("/boxes/:id", async (req, res): Promise<void> => {
 });
 
 // DELETE /boxes/:id — delete a box (cascades to tools)
-router.delete("/boxes/:id", async (req, res): Promise<void> => {
-  const params = DeleteBoxParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
+router.delete(
+  "/boxes/:id",
+  (req, res, next) => {
+    const params = DeleteBoxParams.safeParse(req.params);
+    if (
+      !params.success ||
+      !sqlite.prepare("SELECT 1 FROM boxes WHERE id=?").get(params.data.id)
+    ) {
+      res.status(404).json({ error: "Kiste nicht gefunden." });
+      return;
+    }
+    next();
+  },
+  safety(async (req, res): Promise<void> => {
+    const params = DeleteBoxParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
 
-  const [box] = await db
-    .delete(boxesTable)
-    .where(eq(boxesTable.id, params.data.id))
-    .returning();
+    const box = discard("box", params.data.id);
 
-  if (!box) {
-    res.status(404).json({ error: "Box not found" });
-    return;
-  }
+    if (!box) {
+      res.status(404).json({ error: "Box not found" });
+      return;
+    }
 
-  res.sendStatus(204);
-});
+    res.sendStatus(204);
+  }),
+);
 
 export default router;

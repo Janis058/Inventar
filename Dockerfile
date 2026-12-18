@@ -29,7 +29,7 @@ COPY artifacts/lager/ ./artifacts/lager/
 
 # Build API server (esbuild bundles all deps into dist/)
 WORKDIR /app/artifacts/api-server
-RUN pnpm run build
+RUN pnpm run build && node --test test/inventar.mjs
 
 # Build frontend
 WORKDIR /app/artifacts/lager
