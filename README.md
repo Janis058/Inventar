@@ -25,7 +25,7 @@ in einer SQLite-Datei gespeichert — keine Cloud, keine externen Dienste.
 
 ```bash
 # Repository klonen oder entpacken
-git clone <repo-url>
+git clone <github.com/Janis058/Inventar>
 cd lagerinventar
 
 # App starten (baut automatisch das Docker-Image)
