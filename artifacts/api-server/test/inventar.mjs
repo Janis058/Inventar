@@ -3,7 +3,13 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Server } from "node:http";
@@ -39,7 +45,7 @@ async function start(t, dir) {
   return url;
 }
 
-test("Version 2.3 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
+test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung und Import", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "inventar-test-"));
   const url = await start(t, dir);
   let cookie = "";
@@ -73,6 +79,10 @@ test("Version 2.3 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
   assert.equal((await request("backup")).status, 401);
   assert.equal((await request("export")).status, 401);
   assert.equal((await request("admin/updates")).status, 401);
+  assert.equal(
+    (await request("admin/cleanup", "POST", { confirm: true })).status,
+    401,
+  );
   assert.equal(
     (await request("admin/updates/automatic", "POST", { enabled: true }))
       .status,
@@ -354,6 +364,90 @@ test("Version 2.3 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung un
   await post("logout");
   assert.equal((await request("admin/overview")).status, 401);
   assert.equal((await api(key)).inUseBy, "C");
+});
+
+test("Automatische Bilderbereinigung schützt aktive, junge und gelöschte Bilder", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "inventar-images-"));
+  const images = (name) => join(dir, "images", name);
+  const backups = join(dir, "backups");
+  const archives = () =>
+    readdirSync(backups).filter((n) => /^bilder-.*\.zip$/.test(n));
+  let url = await start(t, dir);
+  const post = (route, body) =>
+    fetch(url + route, {
+      method: "POST",
+      headers: { "X-Inventar": "admin", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const overview = async () => {
+    const res = await fetch(url + "admin/overview", {
+      headers: { "X-Inventar": "admin" },
+    });
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  async function restart() {
+    url = await start(t, dir);
+    // Writes wait for startup maintenance. No confirmation means no manual cleanup.
+    assert.equal((await post("admin/cleanup", {})).status, 400);
+  }
+  assert.ok(
+    (await post("admin/setup", { name: "Test", withoutPassword: true })).ok,
+  );
+  const db = new DatabaseSync(join(dir, "lager.db"));
+  t.after(() => db.close());
+  const day = 86400000;
+  function image(name, age) {
+    writeFileSync(images(name), name);
+    const stamp = new Date(Date.now() - age * day);
+    utimesSync(images(name), stamp, stamp);
+  }
+  for (const name of [
+    "active.jpg",
+    "trash.png",
+    "old.webp",
+    "old.gif",
+    "other.txt",
+  ])
+    image(name, 31);
+  image("young.png", 29);
+  db.exec(`
+    INSERT INTO boxes(id,name,created_at) VALUES(1,'Box','2026-01-01');
+    INSERT INTO tools(id,name,box_id,nummer,image_url,created_at) VALUES
+    (1,'A',1,12345,'/api/images/active.jpg','2026-01-01'),
+    (2,'B',1,12346,'/api/images/trash.png','2026-01-01');
+  `);
+  assert.ok((await fetch(url + "tools/2", { method: "DELETE" })).ok);
+  assert.deepEqual(archives(), []);
+  await restart();
+  const status = await overview();
+  assert.ok(
+    status.events.some(
+      (e) => e.message === "2 ungenutzte Bilder automatisch archiviert",
+    ),
+  );
+  assert.equal(archives().length, 1);
+  const zip = await unzipper.Open.file(join(backups, archives()[0]));
+  assert.deepEqual(zip.files.map((f) => f.path).sort(), [
+    "old.gif",
+    "old.webp",
+  ]);
+  for (const entry of zip.files) {
+    assert.equal((await entry.buffer()).toString(), entry.path);
+    assert.equal(existsSync(images(entry.path)), false);
+  }
+  for (const name of ["active.jpg", "trash.png", "young.png", "other.txt"])
+    assert.ok(existsSync(images(name)), name);
+  await restart();
+  assert.equal(archives().length, 1);
+  db.prepare("UPDATE trash SET deleted_at=?").run(Date.now() - 31 * day);
+  await restart();
+  assert.equal(existsSync(images("trash.png")), false);
+  assert.equal(archives().length, 2);
+  image("manual.jpg", 31);
+  assert.ok((await post("admin/cleanup", { confirm: true })).ok);
+  assert.equal(existsSync(images("manual.jpg")), false);
+  assert.equal(archives().length, 3);
 });
 
 test("Versionswechsel wird genau einmal protokolliert", async (t) => {

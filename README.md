@@ -1,4 +1,4 @@
-# Lagerinventar · Version 2.3
+# Lagerinventar · Version 2.3.1
 
 **Wo liegt die Zange und wer hat den Akkuschrauber?** Lagerinventar organisiert Werkzeuge in Kisten. Du findest ein Werkzeug über seinen Namen oder seine fünfstellige Nummer und siehst, wer es seit wann verwendet. Die App läuft im Browser. Dein Docker-Server speichert den Bestand in SQLite und die Fotos als Dateien.
 
@@ -56,7 +56,7 @@ Wenn zwei Personen dasselbe Werkzeug gleichzeitig ausleihen, übernimmt die App 
 
 | Bereich | Was du dort tun kannst |
 | --- | --- |
-| Übersicht | Letzte und nächste Sicherung, Datenbankprüfung und Speicherbelegung prüfen. Ungenutzte Fotos ab einem Dateialter von 30 Tagen lassen sich nach Bestätigung in ein separates Bilderarchiv verschieben. |
+| Übersicht | Letzte und nächste Sicherung, Datenbankprüfung und Speicherbelegung prüfen. Ungenutzte Bilder bei Bedarf vor der nächsten automatischen Bereinigung archivieren. |
 | Sicherungen | Sofort sichern, ZIP herunterladen, Wochenstände begrenzen oder den Bestand zurücksetzen. |
 | Papierkorb | Werkzeuge und ganze Kisten mit Inhalt für **30 Tage** wiederherstellen. Nummern und zugeordnete Bilder bleiben reserviert. Wurde auch die Kiste entfernt, stelle sie zuerst wieder her. |
 | Datenaustausch | Excel und Bilder-ZIP importieren oder exportieren. |
@@ -68,7 +68,15 @@ Wenn zwei Personen dasselbe Werkzeug gleichzeitig ausleihen, übernimmt die App 
 
 Bei einem Versionswechsel zeigt das Protokoll den Zeitpunkt des ersten erfolgreichen Starts mit der neuen Version sowie die bisherige und die neue Versionsnummer. Ein Neustart derselben Version erzeugt keinen weiteren Versionseintrag. Eine Neuinstallation erhält einen Eintrag zum ersten Start.
 
-Die Wiederherstellungsfrist beginnt beim Löschen. Danach entfernt die nächste Wartung den Eintrag aus der Datenbank. Bilder können als ungenutzte Dateien verbleiben. Ältere Sicherungen können weiterhin Namen, Fotos und gelöschte Einträge enthalten.
+Die Wiederherstellungsfrist beginnt beim Löschen. Danach entfernt die nächste Wartung den Eintrag aus der Datenbank. Ältere Sicherungen können weiterhin Namen, Fotos und gelöschte Einträge enthalten.
+
+### Automatische Bilderbereinigung
+
+Ab Version 2.3.1 ist die automatische Bilderbereinigung immer aktiv. Unter **Einstellungen → Übersicht → Ungenutzte Bilder** kannst du mit **Archivieren** auch sofort ein Bilderarchiv erstellen.
+
+Die Wartung prüft beim Start und danach stündlich, welche Bilder weder im Inventar noch im Papierkorb verwendet werden. Für die automatische und die manuelle Archivierung gilt ein Mindestalter von 30 Tagen seit der letzten Änderung der Datei. Wenn du heute ein älteres Foto ersetzt, kann es also bereits bei der nächsten Wartung archiviert werden.
+
+Die Anwendung speichert die Bilder in einem eigenen ZIP-Archiv unter `data/backups/bilder-*.zip` und vergleicht den Inhalt mit den Originalen. Erst nach erfolgreicher Prüfung entfernt sie die Bilder aus `data/images`. Im Protokoll steht, wie viele Bilder archiviert wurden. Die Bilderarchive bleiben unabhängig von der Aufbewahrungsfrist für Wochensicherungen erhalten und belegen weiterhin Speicherplatz.
 
 ## Sicherungen und Exporte
 
@@ -144,6 +152,6 @@ Die Oberfläche verwendet React 19, Vite und Tailwind CSS. Die API läuft mit No
 | API | [Routen für Werkzeuge, Kisten, Importe und Exporte](artifacts/api-server/src/routes/) |
 | Datenhaltung | [Initialisierung und Migrationen](lib/db/src/index.ts) · [Sicherungslogik](artifacts/api-server/src/lib/backup.ts) |
 | Betrieb | [Docker-Anleitung](README_Docker.md) · [Compose-Datei](docker-compose.yml) · [Dockerfile](Dockerfile) |
-| Tests | [Integrationstest für Version 2.3](artifacts/api-server/test/inventar.mjs) |
+| Tests | [Integrationstest für Version 2.3.1](artifacts/api-server/test/inventar.mjs) |
 
 Der Docker-Build führt den Integrationstest automatisch aus. Er verwendet ein temporäres Datenverzeichnis. Er prüft unter anderem gleichzeitige Ausleihen, Bild-Uploads, den Inhalt der Sicherungsdateien und wiederholte Excel-Importe. Nach Installation der Workspace-Abhängigkeiten und dem Bau der API kannst du ihn im Projektordner mit `node --test artifacts/api-server/test/inventar.mjs` ausführen.

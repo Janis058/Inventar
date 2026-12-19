@@ -472,8 +472,9 @@ export default function Settings() {
                   <div>
                     <strong>Ungenutzte Bilder</strong>
                     <small>
-                      {size(data.unused)} · Ohne Zuordnung und mindestens 30
-                      Tage alt
+                      {size(data.unused)} · Die App archiviert ungenutzte Bilder
+                      ab einem Dateialter von 30 Tagen automatisch als ZIP.
+                      Bilder im Papierkorb bleiben geschützt.
                     </small>
                   </div>
                   <button

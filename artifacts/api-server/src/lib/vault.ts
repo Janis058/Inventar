@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { mkdtemp, rm, rename, unlink, lstat, link } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { Open } from "unzipper";
 import { buildArchive, linkedImages, snapshotOfInventory } from "./backup";
 import { vault, root, control, retention, logEvent, Problem } from "./control";
@@ -207,26 +207,43 @@ export function imageUsage() {
   }
   return { bytes, unused, eligible };
 }
-export async function cleanImages() {
+export async function cleanImages(automatic = false) {
   const { eligible } = imageUsage();
-  if (eligible.length) {
-    // Keep an independent recovery archive of orphan files before removing them.
+  if (!eligible.length) return;
+  const temp = await mkdtemp(join(vault, ".bilder-"));
+  try {
     const { ZipArchive } = await import("archiver");
-    const name = join(vault, "bilder-" + randomUUID() + ".zip");
+    const name = join(temp, "bilder.zip");
     const archive = new ZipArchive({ zlib: { level: 1 } });
     archive.on("warning", (err) => archive.destroy(err));
     const done = pipeline(
       archive,
       createWriteStream(name, { flags: "wx", mode: 0o600 }),
     );
-    for (const path of eligible)
-      archive.file(path, { name: path.slice(join(root, "images").length + 1) });
+    for (const path of eligible) archive.file(path, { name: basename(path) });
     await Promise.all([done, archive.finalize()]);
     const zip = await Open.file(name);
-    if (zip.files.length !== eligible.length)
+    // Verify every archived file before removing any originals.
+    const entries = new Map(zip.files.map((entry) => [entry.path, entry]));
+    if (entries.size !== eligible.length)
       throw new Error("Bildsicherung ist unvollständig");
+    for (const path of eligible) {
+      const entry = entries.get(basename(path));
+      if (!entry || entry.type !== "File")
+        throw new Error("Bild fehlt im Archiv");
+      const hash = createHash("sha256");
+      await pipeline(entry.stream(), hash);
+      if (hash.digest("hex") !== (await checksum(path)))
+        throw new Error("Bildsicherung stimmt nicht mit dem Original überein");
+    }
+    await rename(name, join(vault, "bilder-" + randomUUID() + ".zip"));
     for (const path of eligible) await unlink(path);
-    logEvent("Unbenutzte Bilder ins separate Bilderarchiv verschoben");
+    const count = eligible.length;
+    logEvent(
+      `${count} ${count === 1 ? "ungenutztes Bild" : "ungenutzte Bilder"} ${automatic ? "automatisch" : "manuell"} archiviert`,
+    );
+  } finally {
+    await rm(temp, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 
@@ -300,6 +317,16 @@ async function runMaintenance() {
     const n = expireTrash();
     if (n) logEvent("Abgelaufene Papierkorbeinträge entfernt");
     if (Date.now() >= nextWeekly()) await save("weekly");
+    if (!installing()) {
+      try {
+        await cleanImages(true);
+      } catch {
+        logEvent(
+          "Automatische Bilderbereinigung fehlgeschlagen. Nächster Versuch bei der nächsten Wartung.",
+          "error",
+        );
+      }
+    }
   } catch {
     logEvent("Wartung fehlgeschlagen. Neuer Versuch in einer Stunde.", "error");
   } finally {
