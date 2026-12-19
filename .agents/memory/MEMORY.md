@@ -1,2 +1,0 @@
-- [SQLite raw query pattern](sqlite-raw-queries.md) — use raw node:sqlite for JOIN queries to avoid drizzle sqlite-proxy column-name collision bug
-- [SQLite ALTER TABLE UNIQUE](sqlite-alter-unique.md) — ALTER TABLE ADD COLUMN silently fails with inline UNIQUE; add a separate CREATE UNIQUE INDEX instead

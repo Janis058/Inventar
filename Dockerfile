@@ -1,6 +1,4 @@
 # ── Build stage ────────────────────────────────────────────────────────────────
-# node:24-slim (Debian/glibc) matches the Replit environment, so the same
-# pnpm overrides apply in both places — no musl/Alpine incompatibilities.
 FROM node:24-slim AS builder
 
 RUN corepack enable && corepack prepare pnpm@10.11.0 --activate

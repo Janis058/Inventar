@@ -25,9 +25,7 @@ data/
 *.db-shm
 *.db-wal
 attached_assets/
-.agents/
-.local/
-artifacts/mockup-sandbox/
+**/.*/
 README.md
 docker-compose.yml
 .dockerignore
