@@ -49,12 +49,12 @@
 }
 
 :root {
-  --background: 140 12% 96%;
+  --background: 40 33% 97%;
   --foreground: 161 21% 13%;
 
   --border: 216 15% 85%;
   --input: 216 15% 85%;
-  --ring: 166 65% 22%;
+  --ring: 341 31% 26%;
 
   --card: 0 0% 100%;
   --card-foreground: 220 30% 15%;
@@ -64,7 +64,7 @@
   --popover-foreground: 220 30% 15%;
   --popover-border: 216 15% 85%;
 
-  --primary: 166 65% 22%; /* Safety Orange */
+  --primary: 341 31% 26%;
   --primary-foreground: 0 0% 100%;
   --primary-border: 24 100% 45%;
 
@@ -93,7 +93,7 @@
 
   --border: 215 25% 20%;
   --input: 215 25% 20%;
-  --ring: 166 65% 22%;
+  --ring: 341 31% 26%;
 
   --card: 215 25% 14%;
   --card-foreground: 216 20% 90%;
@@ -103,7 +103,7 @@
   --popover-foreground: 216 20% 90%;
   --popover-border: 215 25% 20%;
 
-  --primary: 166 65% 22%;
+  --primary: 341 31% 26%;
   --primary-foreground: 0 0% 100%;
   --primary-border: 24 100% 40%;
 

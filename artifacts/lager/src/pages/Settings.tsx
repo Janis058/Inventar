@@ -607,7 +607,7 @@ export default function Settings() {
                           message:
                             "Der Stand vom " +
                             when(a.stamp) +
-                            " ersetzt den aktuellen Bestand einschließlich Papierkorb und Ausleihen. Zuerst wird der aktuelle Stand gesichert.",
+                            " ersetzt den aktuellen Bestand einschließlich Papierkorb und Nutzungen. Zuerst wird der aktuelle Stand gesichert.",
                           label: "Bestand wiederherstellen",
                           phrase: "WIEDERHERSTELLEN",
                           action: action("backups/" + a.id + "/restore", {
@@ -670,7 +670,7 @@ export default function Settings() {
               <Card title="Import und Export">
                 <p>
                   Vor jedem Import wird eine Sicherung erstellt. Für eine
-                  vollständige Kopie inklusive Ausleihen und Papierkorb verwende
+                  vollständige Kopie inklusive Nutzungen und Papierkorb verwende
                   den Bereich Sicherungen.
                 </p>
                 {[false, true].map((images) => (

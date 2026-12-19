@@ -6,6 +6,7 @@ export const lifetime = 30 * DAY;
 type Box = {
   id: number;
   name: string;
+  image_url?: string | null;
   description: string | null;
   created_at: string;
 };
@@ -114,9 +115,9 @@ export function undo(key: string) {
       }
       sqlite
         .prepare(
-          "INSERT INTO boxes(id,name,description,created_at) VALUES(?,?,?,?)",
+          "INSERT INTO boxes(id,name,description,created_at,image_url) VALUES(?,?,?,?,?)",
         )
-        .run(box.id, box.name, box.description, box.created_at);
+        .run(box.id, box.name, box.description, box.created_at, box.image_url ?? null);
     }
     const insert = sqlite.prepare(
       "INSERT INTO tools(id,name,box_id,nummer,notes,image_url,created_at,in_use,in_use_since,in_use_by) VALUES(?,?,?,?,?,?,?,?,?,?)",

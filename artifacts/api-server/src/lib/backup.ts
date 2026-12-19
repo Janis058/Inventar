@@ -84,9 +84,13 @@ export async function snapshotOfInventory(snapshot: string) {
   }
 }
 export function linkedImages(db: DatabaseSync) {
+  const boxImages = db.prepare("PRAGMA table_info(boxes)").all().some(col => col.name === "image_url")
+    ? "UNION SELECT image_url FROM boxes WHERE image_url IS NOT NULL" : "";
   return db
     .prepare(
       `SELECT image_url AS url FROM tools WHERE image_url IS NOT NULL
+ ${boxImages}
+ UNION SELECT json_extract(payload,'$.box.image_url') FROM trash WHERE json_extract(payload,'$.box.image_url') IS NOT NULL
  UNION SELECT json_extract(j.value,'$.image_url') AS url FROM trash, json_each(trash.payload,'$.tools') j WHERE json_extract(j.value,'$.image_url') IS NOT NULL`,
     )
     .all()

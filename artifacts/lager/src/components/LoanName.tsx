@@ -48,10 +48,10 @@ export function NameProvider({ children }: { children: ReactNode }) {
       >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Werkzeug ausleihen</DialogTitle>
+            <DialogTitle>Werkzeug nutzen</DialogTitle>
             <DialogDescription>
               Wer leiht das Werkzeug aus? Dieser Browser merkt sich deinen Namen
-              für weitere Ausleihen.
+              für weitere Nutzungen.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -79,7 +79,7 @@ export function NameProvider({ children }: { children: ReactNode }) {
                 pattern=".*\S.*"
               />
             </label>
-            <Button type="submit">Ausleihen</Button>
+            <Button type="submit">Nutzen</Button>
           </form>
         </DialogContent>
       </Dialog>

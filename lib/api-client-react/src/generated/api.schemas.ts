@@ -17,6 +17,7 @@ export interface Box {
 }
 
 export interface BoxSummary {
+  imageUrl?: string | null;
   id: number;
   name: string;
   /** @nullable */
@@ -46,6 +47,7 @@ export interface Tool {
 }
 
 export interface BoxDetail {
+  imageUrl?: string | null;
   id: number;
   name: string;
   /** @nullable */

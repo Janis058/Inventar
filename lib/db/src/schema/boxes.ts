@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 export const boxesTable = sqliteTable("boxes", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
+  imageUrl: text("image_url"),
   description: text("description"),
   createdAt: text("created_at").notNull().default(new Date().toISOString()),
 });

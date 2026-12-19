@@ -44,6 +44,9 @@ sqlite.exec(`
 
 // Do not silently swallow migration failures. The original schema has
 // user_version 0 and may already contain some of these columns.
+if (!sqlite.prepare("PRAGMA table_info(boxes)").all().some(col => col.name === "image_url")) {
+  sqlite.exec("ALTER TABLE boxes ADD COLUMN image_url TEXT");
+}
 const columns = new Set(
   sqlite
     .prepare("PRAGMA table_info(tools)")

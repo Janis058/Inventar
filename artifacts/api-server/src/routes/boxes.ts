@@ -22,7 +22,7 @@ const router: IRouter = Router();
 router.get("/boxes", async (_req, res): Promise<void> => {
   const rows = sqlite
     .prepare(
-      `SELECT b.id, b.name, b.description, b.created_at AS createdAt,
+      `SELECT b.id, b.name, b.description, b.image_url AS imageUrl, b.created_at AS createdAt,
               COUNT(t.id) AS toolCount
        FROM boxes b
        LEFT JOIN tools t ON t.box_id = b.id
@@ -67,7 +67,7 @@ router.get("/boxes/:id", async (req, res): Promise<void> => {
 
   const box = sqlite
     .prepare(
-      `SELECT id, name, description, created_at AS createdAt FROM boxes WHERE id = ?`,
+      `SELECT id, name, description, image_url AS imageUrl, created_at AS createdAt FROM boxes WHERE id = ?`,
     )
     .get(params.data.id) as
     | {

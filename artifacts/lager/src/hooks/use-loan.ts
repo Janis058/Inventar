@@ -22,15 +22,15 @@ export function useLoan() {
           error.status === 409
         ) {
           toast.warning(
-            "Die Ausleihe wurde bereits geändert. Die Ansicht wird aktualisiert.",
+            "Die Nutzung wurde bereits geändert. Die Ansicht wird aktualisiert.",
           );
         } else {
-          toast.error("Ausleihe konnte nicht aktualisiert werden.");
+          toast.error("Nutzung konnte nicht aktualisiert werden.");
         }
       },
       onSuccess: (tool) =>
         toast.success(
-          tool.inUse ? "Werkzeug ausgeliehen" : "Werkzeug zurückgegeben",
+          tool.inUse ? "Werkzeug in Gebrauch" : "Werkzeug zurückgegeben",
         ),
       onSettled: () => cache.invalidateQueries(),
     },

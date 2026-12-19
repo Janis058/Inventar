@@ -127,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   aria-current={location === "/ausleihen" ? "page" : undefined}
                 >
                   <ArrowRightLeft />
-                  Ausleihen
+                  Nutzen
                 </Link>
               </nav>
               <Link
@@ -177,7 +177,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <p className="adm-overline">Ersteinrichtung</p>
               <h1>Willkommen im Lager</h1>
               <p>
-                Dein Name wird bei Ausleihen angezeigt. Der Passwortschutz für
+                Dein Name wird bei der Nutzung angezeigt. Der Passwortschutz für
                 die Einstellungen gilt für alle Geräte.
               </p>
               <form className="adm-form" onSubmit={setup}>

@@ -6,18 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Search,
   Plus,
-  ChevronRight,
   Wrench,
   Package,
   Images,
   X,
   Undo2,
   ArrowUpRight,
-  ArrowRight,
-  LayoutGrid,
-  List,
-  ArrowUpDown,
-  ArrowRightLeft,
   CircleAlert,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,7 +23,7 @@ import {
   type Tool,
 } from "@workspace/api-client-react";
 import { formatInUseSince, useLoan } from "@/hooks/use-loan";
-import { Case, Photo } from "@/components/Kit";
+import { Photo } from "@/components/Kit";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -183,60 +177,6 @@ function toolLink(tool: Tool) {
     </Link>
   );
 }
-function Loans({ tools }: { tools: Tool[] }) {
-  const { toggleInUse, loanPending } = useLoan();
-  return (
-    <aside className="loans">
-      <div className="board-title">
-        <h2>
-          In Gebrauch <span className="num">{tools.length}</span>
-        </h2>
-        <Link href="/ausleihen" className="text-link">
-          Alle <ArrowRight size={16} />
-        </Link>
-      </div>
-      <div className="loan-list">
-        {tools.length === 0 && (
-          <div className="no-loans">
-            <ArrowRightLeft size={24} />
-            <strong>Keine offenen Ausleihen</strong>
-            <Link href="/werkzeuge">Zu den Werkzeugen</Link>
-          </div>
-        )}
-        {tools.slice(0, 5).map((t) => (
-          <div className="loan-item" key={t.id}>
-            <Link
-              className="tool-link"
-              href={"/boxes/" + t.boxId}
-              onClick={() => sessionStorage.setItem("focusTool", String(t.id))}
-            >
-              <Photo tool={t} />
-              <span>
-                <strong>{t.name}</strong>
-                <small>{t.boxName}</small>
-                <small className="borrowed">{borrower(t)}</small>
-              </span>
-            </Link>
-            <button
-              className="back-btn"
-              title="Zurückgeben"
-              aria-label={t.name + " zurückgeben"}
-              disabled={loanPending}
-              onClick={() => toggleInUse(t)}
-            >
-              <Undo2 size={17} />
-            </button>
-          </div>
-        ))}
-        {tools.length > 5 && (
-          <Link className="see-all" href="/ausleihen">
-            Alle {tools.length} Ausleihen ansehen <ArrowRight size={15} />
-          </Link>
-        )}
-      </div>
-    </aside>
-  );
-}
 function ToolTable({ items, title }: { items: Tool[]; title: string }) {
   const [limit, setLimit] = useState(40);
   const { toggleInUse, loanPending } = useLoan();
@@ -266,10 +206,10 @@ function ToolTable({ items, title }: { items: Tool[]; title: string }) {
               className="loan-btn"
               disabled={loanPending}
               onClick={() => toggleInUse(t)}
-              aria-label={t.name + (t.inUse ? " zurückgeben" : " ausleihen")}
+              aria-label={t.name + (t.inUse ? " zurückgeben" : " nutzen")}
             >
               {t.inUse ? <Undo2 /> : <ArrowUpRight />}
-              {t.inUse ? "Zurückgeben" : "Ausleihen"}
+              {t.inUse ? "Zurückgeben" : "Nutzen"}
             </button>
           </div>
         ))}
@@ -299,14 +239,6 @@ export default function Home() {
     refetch: retryTools,
   } = useListTools();
   const [query, search] = useState("");
-  const [list, setList] = useState(() => {
-    try {
-      return localStorage.getItem("lager-view") === "list";
-    } catch {
-      return false;
-    }
-  });
-  const [order, sort] = useState("name");
   const [status, filter] = useState("all");
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -327,18 +259,12 @@ export default function Home() {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  function changeList(next: boolean) {
-    setList(next);
-    try {
-      localStorage.setItem("lager-view", next ? "list" : "grid");
-    } catch {}
-  }
   const words = normalize(query.trim().replace(/^#/, "")).split(/\s+/),
     searching = !!query.trim();
   const matches = (text: string) =>
     words.every((w) => normalize(text).includes(w));
   const active = tools.filter((t) => t.inUse).sort(lastLoan);
-  const imageCount = tools.filter((t) => t.imageUrl).length;
+  const imageCount = tools.filter((t) => t.imageUrl).length + boxes.filter(b => b.imageUrl).length;
   const counts = new Map<number, number>();
   for (const t of active) counts.set(t.boxId, (counts.get(t.boxId) ?? 0) + 1);
   const results = (loans ? active : tools).filter(
@@ -350,34 +276,20 @@ export default function Home() {
   if (!loans) results.sort((a, b) => collator.compare(a.name, b.name));
   const shown = boxes
     .filter((b) => !searching || matches([b.name, b.description].join(" ")))
-    .sort(
-      (a, b) =>
-        (order === "size"
-          ? b.toolCount - a.toolCount
-          : order === "new"
-            ? b.createdAt.localeCompare(a.createdAt)
-            : 0) || collator.compare(a.name, b.name),
-    );
+    .sort((a,b) => collator.compare(a.name,b.name));
   const loading = boxesLoading || toolsLoading,
     error = boxError || toolError,
     ready = !loading && !error;
-  const title = home ? "Lagerübersicht" : loans ? "Ausleihen" : "Werkzeuge";
+  const title = home ? "Was suchst du?" : loans ? "Nutzen" : "Werkzeuge";
   const placeholder = home
-    ? "Werkzeug, Nr. oder Kiste suchen"
+    ? "Name, Nummer oder Lagerort"
     : loans
       ? "Werkzeug oder Person suchen"
       : "Name, Nummer oder Kiste suchen";
   const empty = (!home || !shown.length) && !results.length;
   return (
-    <div className="wrap warehouse">
-      <section className={home ? "blueprint" : "inventory-title"}>
-        {home && (
-          <img
-            className="drawing"
-            src={import.meta.env.BASE_URL + "spanner.svg"}
-            alt=""
-          />
-        )}
+    <div className={home ? "wrap warehouse search-home" : "wrap warehouse"}>
+      <section className={home ? "inventory-search" : "inventory-title"}>
         <div className="mast">
           <h1>{title}</h1>
           {home && (
@@ -397,6 +309,9 @@ export default function Home() {
                 <b>{ready ? imageCount : "–"}</b>
                 {imageCount === 1 ? "Bild" : "Bilder"}
               </span>
+              <Link href="/ausleihen">
+                <b>{ready ? active.length : "–"}</b> in Gebrauch
+              </Link>
             </div>
           )}
           <div className="finder" role="search">
@@ -412,7 +327,7 @@ export default function Home() {
                 if (e.key === "Escape") search("");
               }}
             />
-            {query ? (
+            {query && (
               <button
                 onClick={() => {
                   search("");
@@ -422,8 +337,6 @@ export default function Home() {
               >
                 <X size={19} />
               </button>
-            ) : (
-              <kbd>/</kbd>
             )}
           </div>
         </div>
@@ -482,7 +395,7 @@ export default function Home() {
                   {searching
                     ? "Keine Treffer"
                     : loans
-                      ? "Keine offenen Ausleihen"
+                      ? "Keine Werkzeuge in Gebrauch"
                       : "Keine passenden Werkzeuge"}
                 </strong>
                 {searching ? (
@@ -521,89 +434,50 @@ export default function Home() {
               <section className="cases">
                 <div className="board-title">
                   <h2>
-                    {searching ? "Gefundene Kisten" : "Kisten"}{" "}
+                    {searching ? "Gefundene Kisten" : "Alle Kisten"}{" "}
                     <span className="num">{shown.length}</span>
                   </h2>
-                  <div className="case-options">
-                    <label className="sorting" title="Kisten sortieren">
-                      <ArrowUpDown size={16} />
-                      <span>
-                        {order === "size"
-                          ? "Anzahl"
-                          : order === "new"
-                            ? "Neueste"
-                            : "A–Z"}
-                      </span>
-                      <select
-                        aria-label="Kisten sortieren"
-                        value={order}
-                        onChange={(e) => sort(e.target.value)}
-                      >
-                        <option value="name">Name A–Z</option>
-                        <option value="size">Meiste Werkzeuge</option>
-                        <option value="new">Neueste zuerst</option>
-                      </select>
-                    </label>
-                    <div className="view-buttons">
-                      <button
-                        title="Kachelansicht"
-                        aria-label="Kachelansicht"
-                        aria-pressed={!list}
-                        onClick={() => changeList(false)}
-                      >
-                        <LayoutGrid />
-                      </button>
-                      <button
-                        title="Listenansicht"
-                        aria-label="Listenansicht"
-                        aria-pressed={list}
-                        onClick={() => changeList(true)}
-                      >
-                        <List />
-                      </button>
-                    </div>
-                  </div>
                   <AddBox />
                 </div>
                 {!boxes.length ? (
                   <div className="blank">
-                    <Case id={1} />
                     <strong>Noch keine Kisten</strong>
                     <p>Lege über „Neue Kiste“ deinen ersten Lagerplatz an.</p>
                   </div>
                 ) : (
-                  <div className={"case-grid" + (list ? " rows" : "")}>
-                    {shown.map((b) => (
-                      <Link
-                        key={b.id}
-                        href={"/boxes/" + b.id}
-                        className="case-link"
-                      >
-                        <Case id={b.id} />
-                        <div className="case-main">
-                          <h3>{b.name}</h3>
-                          {b.description && <p>{b.description}</p>}
-                          <div className="case-info">
-                            {b.toolCount === 0
-                              ? "Leer"
-                              : b.toolCount +
-                                (b.toolCount === 1
-                                  ? " Werkzeug"
-                                  : " Werkzeuge")}
-                            {counts.has(b.id) && (
-                              <span className="taken">
-                                {counts.get(b.id)} in Gebrauch
-                              </span>
-                            )}
+                  <div className="case-grid">
+                    {shown.map((b) => {
+                      return (
+                        <Link
+                          key={b.id}
+                          href={"/boxes/" + b.id}
+                          className="case-link"
+                        >
+                          {b.imageUrl && <img className="box-thumbnail" src={b.imageUrl} alt="" />}
+                          <div className="case-main">
+                            <h3>{b.name}</h3>
+                            {b.description && <p>{b.description}</p>}
+                            <div className="case-info">
+                              {b.toolCount === 0
+                                ? "Leer"
+                                : b.toolCount +
+                                  (b.toolCount === 1
+                                    ? " Werkzeug"
+                                    : " Werkzeuge")}
+                              {counts.has(b.id) && (
+                                <span className="taken">
+                                  {counts.get(b.id)} in Gebrauch
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <ChevronRight className="go" size={18} />
-                      </Link>
-                    ))}
+                          <ArrowUpRight className="go" size={18} />
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
               </section>
-              {!searching && <Loans tools={active} />}
             </div>
           )}
         </>

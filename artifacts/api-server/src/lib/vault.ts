@@ -156,9 +156,11 @@ export async function restore(id: string) {
         for (const table of ["tools", "boxes", "trash_numbers", "trash"])
           sqlite.exec("DELETE FROM main." + table);
         for (const table of ["boxes", "tools", "trash", "trash_numbers"]) {
+          const previousColumns = new Set(sqlite.prepare("PRAGMA previous.table_info(" + table + ")").all().map(col => col.name));
           const fields = sqlite
             .prepare("PRAGMA main.table_info(" + table + ")")
             .all()
+            .filter(col => table !== "boxes" || col.name !== "image_url" || previousColumns.has(col.name))
             .map((col) => '"' + String(col.name).replaceAll('"', '""') + '"')
             .join(",");
           sqlite.exec(

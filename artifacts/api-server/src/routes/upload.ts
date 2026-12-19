@@ -3,6 +3,7 @@ import { safety } from "../lib/vault";
 import { getToolRow } from "../lib/tool-query";
 import { Router, type IRouter } from "express";
 import multer from "multer";
+import { randomUUID } from "node:crypto";
 import path from "path";
 import fs from "fs";
 import { eq } from "drizzle-orm";
@@ -54,6 +55,31 @@ const xlsxUpload = multer({
 });
 
 const router: IRouter = Router();
+
+const boxUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024 } });
+router.post("/boxes/:id/image", boxUpload.single("image"), (req, res) => {
+  const photo = req.file?.buffer;
+  if (!photo || photo[0] !== 0xff || photo[1] !== 0xd8 || photo[2] !== 0xff) {
+    res.status(400).json({error: "Bitte ein JPEG-Bild wählen."});
+    return;
+  }
+  const filename = randomUUID() + ".jpg";
+  const destination = path.join(imagesDir, filename);
+  const imageUrl = "/api/images/" + filename;
+  fs.writeFileSync(destination, photo, {flag: "wx"});
+  try {
+    const result = sqlite.prepare("UPDATE boxes SET image_url=? WHERE id=?").run(imageUrl, Number(req.params.id));
+    if (!result.changes) {
+      fs.unlinkSync(destination);
+      res.status(404).json({error: "Kiste nicht gefunden."});
+      return;
+    }
+    res.json({imageUrl});
+  } catch (error) {
+    fs.unlinkSync(destination);
+    throw error;
+  }
+});
 
 // POST /tools/:id/image — upload or replace a tool's image
 router.post(

@@ -19,6 +19,7 @@ export const HealthCheckResponse = zod.object({
  * @summary List all boxes with tool counts
  */
 export const ListBoxesResponseItem = zod.object({
+  "imageUrl": zod.string().nullish(),
   "id": zod.int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
@@ -55,6 +56,7 @@ export const GetBoxParams = zod.object({
 })
 
 export const GetBoxResponse = zod.object({
+  "imageUrl": zod.string().nullish(),
   "id": zod.int(),
   "name": zod.string(),
   "description": zod.string().nullish(),

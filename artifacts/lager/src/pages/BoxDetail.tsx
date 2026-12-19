@@ -35,7 +35,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Case, Photo } from "@/components/Kit";
+import { Photo } from "@/components/Kit";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -202,6 +202,22 @@ export default function BoxDetail() {
       img.src = url;
     });
 
+  const [savingBoxImage, setSavingBoxImage] = useState(false);
+  async function saveBoxImage(file: File) {
+    setSavingBoxImage(true);
+    try {
+      const form = new FormData();
+      form.append("image", await resizeImage(file), "kiste.jpg");
+      const result = await fetch(import.meta.env.BASE_URL + "api/boxes/" + boxId + "/image", {method: "POST", body: form});
+      if (!result.ok) throw new Error("Upload fehlgeschlagen");
+      await queryClient.invalidateQueries();
+      toast.success("Kistenbild gespeichert");
+    } catch {
+      toast.error("Das Bild konnte nicht gespeichert werden. Bitte versuche eine andere Bilddatei.");
+    } finally {
+      setSavingBoxImage(false);
+    }
+  }
   const uploadImageFile = async (file: File, toolId: number) => {
     setUploadingImageId(toolId);
     const blob = await resizeImage(file).catch(() => file);
@@ -388,9 +404,14 @@ export default function BoxDetail() {
         box && (
           <>
             <div className="box-heading">
-              <Case id={box.id} />
               <div>
                 <h1>{box.name}</h1>
+                <label className="box-photo-action">{savingBoxImage ? "Bild wird gespeichert …" : box.imageUrl ? "Kistenbild ändern" : "Kistenbild hinzufügen"}
+                <input type="file" accept="image/*" disabled={savingBoxImage} className="sr-only" onChange={event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if(file) void saveBoxImage(file);
+                }} /></label>
                 {box.description && <p>{box.description}</p>}
               </div>
               <button
@@ -508,11 +529,11 @@ export default function BoxDetail() {
                       disabled={loanPending}
                       onClick={() => toggleInUse(tool)}
                       aria-label={
-                        tool.name + (tool.inUse ? " zurückgeben" : " ausleihen")
+                        tool.name + (tool.inUse ? " zurückgeben" : " nutzen")
                       }
                     >
                       {tool.inUse ? <Undo2 /> : <ArrowUpRight />}
-                      {tool.inUse ? "Zurückgeben" : "Ausleihen"}
+                      {tool.inUse ? "Zurückgeben" : "Nutzen"}
                     </button>
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger
