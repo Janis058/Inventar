@@ -2,8 +2,8 @@ import { safety } from "../lib/vault";
 import { discard } from "../lib/trash";
 import { TOOL_SELECT_SQL, type ToolRow } from "../lib/tool-query";
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
-import { db, sqlite, boxesTable, toolsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { db, sqlite, boxesTable } from "@workspace/db";
 import {
   CreateBoxBody,
   CreateBoxResponse,

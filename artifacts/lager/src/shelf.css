@@ -41,10 +41,6 @@ select {
 .stock > *,
 .finder,
 .board-title,
-.case-options,
-.view-buttons,
-.sorting,
-.loan-item,
 .tool-link,
 .text-link,
 .case-info,
@@ -101,7 +97,6 @@ select {
 }
 .shelf-bar svg,
 .stock svg,
-.view-buttons svg,
 .item-menu svg,
 .loan-btn svg {
   width: 18px;
@@ -111,38 +106,6 @@ select {
 .warehouse {
   color: var(--ink);
   padding-block: 30px 80px;
-}
-.blueprint {
-  background: #10463e;
-  position: relative;
-  border-radius: 15px;
-  isolation: isolate;
-  overflow: hidden;
-  color: white;
-}
-.blueprint:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(#c4f9eb13 1px, transparent 1px),
-    linear-gradient(90deg, #c4f9eb13 1px, transparent 1px);
-  background-size: 25px 25px;
-  mask-image: linear-gradient(90deg, transparent 30%, #000 85%);
-}
-.drawing {
-  position: absolute;
-  z-index: -1;
-  height: 94%;
-  width: 48%;
-  right: 1%;
-  top: 3%;
-  object-fit: contain;
-}
-.blueprint .mast {
-  padding: 32px 38px 35px;
-  width: 57%;
 }
 .warehouse h1 {
   font-size: clamp(32px, 3vw, 42px);
@@ -184,11 +147,6 @@ select {
   padding: 0 16px;
   min-width: 0;
   color: var(--quiet);
-}
-.blueprint .finder {
-  border: none;
-  margin-top: 28px;
-  max-width: 560px;
 }
 .finder:focus-within {
   outline: 3px solid #e7823a;
@@ -260,13 +218,6 @@ select {
   padding: 3px 7px;
   line-height: 18px;
 }
-.case-options {
-  margin-left: auto;
-  gap: 14px;
-}
-.sorting,
-.view-buttons button,
-.back-btn,
 .more,
 .edit-box {
   color: var(--quiet);
@@ -279,32 +230,6 @@ select {
   min-height: 36px;
   min-width: 36px;
   border-radius: 6px;
-}
-.sorting {
-  position: relative;
-}
-.sorting select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-}
-.sorting:focus-within {
-  outline: 2px solid var(--pine);
-}
-.view-buttons {
-  background: #e6ebe7;
-  padding: 3px;
-  border-radius: 8px;
-}
-.view-buttons button {
-  min-height: 32px;
-  min-width: 36px;
-}
-.view-buttons [aria-pressed="true"] {
-  background: #fff;
-  color: var(--pine);
-  box-shadow: 0 1px 4px #1727251c;
 }
 .warehouse .add-box,
 .warehouse .add-tool,
@@ -325,11 +250,7 @@ select {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
-.case-grid.rows {
-  display: block;
-}
 .case-link,
-.loan-list,
 .tool-table,
 .blank {
   border-radius: var(--round);
@@ -352,11 +273,6 @@ select {
 .case-link:focus-visible {
   border-color: #92b4a8;
   box-shadow: 0 3px 9px #1931220d;
-}
-.case {
-  width: 88px;
-  flex: none;
-  max-width: 25%;
 }
 .case-link .go {
   color: #84928e;
@@ -415,42 +331,6 @@ select {
 .available:before {
   background: #369975;
 }
-.rows .case-link {
-  min-height: 0;
-  padding: 10px 18px;
-  border-radius: 0;
-}
-.rows .case-link + .case-link {
-  border-top: 0;
-}
-.rows .case-link:first-child {
-  border-radius: 12px 12px 0 0;
-}
-.rows .case-link:last-child {
-  border-radius: 0 0 12px 12px;
-}
-.rows .case-link:only-child {
-  border-radius: 12px;
-}
-.rows .case {
-  width: 54px;
-}
-.rows .case-main {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 8px;
-}
-.rows .case-main p {
-  grid-column: 1;
-}
-.rows .case-info {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  margin-top: 0;
-  justify-content: end;
-}
 .text-link,
 .see-all {
   color: var(--pine);
@@ -462,15 +342,6 @@ select {
 .see-all:hover {
   text-decoration: underline;
 }
-.loans .text-link {
-  margin-left: auto;
-}
-.loan-item {
-  gap: 10px;
-  padding: 17px 16px;
-  min-height: 98px;
-}
-.loan-item + .loan-item,
 .see-all,
 .tool-columns + .tool-columns,
 .box-row + .box-row {
@@ -542,20 +413,17 @@ select {
   stroke-width: 1.75;
   color: color-mix(in srgb, currentColor 80%, #172c27);
 }
-.back-btn,
 .edit-box {
   border: 1px solid var(--rule);
   color: var(--pine);
   flex: none;
 }
-.back-btn:hover,
 .edit-box:hover,
 .more:hover,
 .loan-btn:hover,
 .filters button:hover {
   background: #edf5f2;
 }
-.no-loans,
 .blank {
   display: flex;
   flex-direction: column;
@@ -567,21 +435,13 @@ select {
   font-size: 14px;
   padding: 46px 18px;
 }
-.no-loans a {
-  color: var(--pine);
-  text-decoration: underline;
-}
 .blank {
   padding-block: 52px;
   margin-top: 22px;
 }
-.blank strong,
-.no-loans strong {
+.blank strong {
   font-size: 17px;
   color: var(--ink);
-}
-.blank .case {
-  width: 114px;
 }
 .inventory-title,
 .box-toolbar {
@@ -660,8 +520,7 @@ select {
   border-radius: 8px;
   padding-inline: 10px;
 }
-.loan-btn:disabled,
-.back-btn:disabled {
+.loan-btn:disabled {
   opacity: 0.55;
 }
 .crumb {
@@ -675,9 +534,6 @@ select {
   background: white;
   border: 1px solid var(--rule);
   border-radius: 12px;
-}
-.box-heading .case {
-  width: 104px;
 }
 .box-heading > div {
   min-width: 0;
@@ -788,15 +644,8 @@ select {
   .case-main p {
     font-size: 13px;
   }
-  .loan-item {
-    padding: 15px 12px;
-    gap: 6px;
-  }
   .tool-link {
     gap: 10px;
-  }
-  .blueprint .mast {
-    padding: 28px;
   }
 }
 @media (max-width: 1020px) {
@@ -809,16 +658,6 @@ select {
   .case-link {
     min-height: 110px;
     gap: 16px;
-  }
-  .case-link .case {
-    width: 82px;
-  }
-  .rows .case-main {
-    display: block;
-  }
-  .rows .case-info {
-    margin-top: 4px;
-    justify-content: start;
   }
   .shelf-bar {
     gap: 25px;
@@ -833,13 +672,6 @@ select {
   .shelf-bar .gear svg {
     width: 21px;
     height: 21px;
-  }
-  .blueprint .mast {
-    width: 60%;
-    padding: 26px;
-  }
-  .drawing {
-    width: 41%;
   }
   .stock {
     gap: 13px;
@@ -859,9 +691,6 @@ select {
   }
   .box-heading {
     gap: 12px;
-  }
-  .case-options {
-    gap: 9px;
   }
   .board-title {
     gap: 10px;
@@ -910,9 +739,6 @@ select {
   .box-heading > div {
     flex: 1;
   }
-  .box-heading .case {
-    width: 81px;
-  }
   .box-heading .add-tool {
     width: 100%;
   }
@@ -957,18 +783,6 @@ select {
   .warehouse h1 {
     font-size: 29px;
   }
-  .blueprint .mast {
-    padding: 21px 18px 18px;
-    width: 100%;
-  }
-  .drawing {
-    width: 38%;
-    right: -2%;
-    top: -8px;
-    height: 106px;
-    opacity: 0.65;
-    mask-image: linear-gradient(to right, transparent 0%, #000 50%);
-  }
   .stock {
     margin-top: 11px;
     gap: 14px;
@@ -978,10 +792,6 @@ select {
   .stock > * {
     font-size: 13px;
     gap: 4px;
-  }
-  .blueprint .finder {
-    margin-top: 19px;
-    max-width: none;
   }
   .finder {
     gap: 8px;
@@ -1028,33 +838,13 @@ select {
     font-size: 13px;
     gap: 3px 12px;
   }
-  .rows .case {
-    width: 46px;
-  }
-  .case-options {
-    gap: 5px;
-  }
-  .sorting span {
-    display: none;
-  }
   .warehouse .add-box {
     padding: 0 11px;
     font-size: 13px;
     gap: 5px;
   }
-  .view-buttons button {
-    min-width: 33px;
-  }
   .board-title {
     gap: 6px;
-  }
-  .loan-item {
-    min-height: 90px;
-    padding: 13px 15px;
-  }
-  .back-btn {
-    height: 40px;
-    width: 40px;
   }
   .filters button {
     padding: 8px 11px;
@@ -1129,12 +919,6 @@ select {
   }
 }
 @media (max-width: 480px) {
-  .drawing {
-    width: 38%;
-    right: 0;
-    height: 74px;
-    top: 0;
-  }
   .stock {
     gap: 11px;
   }
@@ -1150,34 +934,16 @@ select {
   .cases .board-title h2 {
     max-width: 100%;
   }
-  .matches .case-options {
-    order: 3;
-  }
   .matches .add-box {
     margin-left: auto;
-  }
-  .view-buttons svg {
-    width: 16px;
-  }
-  .sorting {
-    min-width: 29px;
   }
   .shelf-bar nav a {
     font-size: 12.5px;
   }
 }
 @media (max-width: 385px) {
-  .box-heading .case {
-    display: none;
-  }
   .wrap {
     width: calc(100% - 22px);
-  }
-  .blueprint .mast {
-    padding-inline: 13px;
-  }
-  .drawing {
-    opacity: 0.32;
   }
   .stock {
     gap: 8px;
@@ -1185,14 +951,8 @@ select {
   .stock > * {
     font-size: 12px;
   }
-  .case-options .sorting {
-    min-width: 24px;
-  }
   .warehouse .add-box {
     padding-inline: 8px;
-  }
-  .view-buttons button {
-    min-width: 28px;
   }
   .shelf-bar nav a {
     gap: 4px;
@@ -1200,9 +960,6 @@ select {
   }
   .case-link {
     gap: 9px;
-  }
-  .case-link .case {
-    max-width: 21%;
   }
   .board-title {
     gap: 4px;
@@ -1383,6 +1140,18 @@ select {
 .warehouse .box-heading h1 {
   font-size: clamp(30px, 3.5vw, 46px);
 }
-.box-photo-action { display: inline-block; cursor: pointer; color: var(--burgundy); text-decoration: underline; font-size: 14px; margin-block: 6px; }
-.box-photo-action:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
-.search-home .board-title .add-box { margin-left: auto; }
+.box-photo-action {
+  display: inline-block;
+  cursor: pointer;
+  color: var(--burgundy);
+  text-decoration: underline;
+  font-size: 14px;
+  margin-block: 6px;
+}
+.box-photo-action:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.search-home .board-title .add-box {
+  margin-left: auto;
+}

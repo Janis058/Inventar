@@ -1,3 +1,4 @@
+import { generateNummer } from "../lib/tool-number";
 import { adminOnly, adminRequest } from "../lib/auth";
 import { safety } from "../lib/vault";
 import { getToolRow } from "../lib/tool-query";
@@ -33,20 +34,6 @@ const uploadImage = multer({
     else cb(new Error("Only image files are allowed"));
   },
 });
-
-// ── Unique 5-digit tool number generator ──────────────────────────────────────
-function generateNummer(reserved: Set<number>): number {
-  for (let i = 0; i < 200; i++) {
-    const n = Math.floor(Math.random() * 90000) + 10000;
-    const existing = sqlite
-      .prepare(
-        `SELECT nummer FROM tools WHERE nummer = ? UNION ALL SELECT nummer FROM trash_numbers WHERE nummer = ?`,
-      )
-      .get(n, n);
-    if (!existing && !reserved.has(n)) return n;
-  }
-  throw new Error("Konnte keine eindeutige Werkzeugnummer generieren");
-}
 
 // ── Excel import (temp memory storage) ────────────────────────────────────────
 const xlsxUpload = multer({

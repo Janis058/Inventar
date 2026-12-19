@@ -1,3 +1,4 @@
+import { resizeImage } from "@/lib/images";
 import { formatInUseSince, useLoan } from "@/hooks/use-loan";
 import { useState, useRef, useEffect } from "react";
 import { useRoute, Link, useLocation } from "wouter";
@@ -15,10 +16,7 @@ import {
   ArrowRightLeft,
   Loader2,
   Package,
-  Wrench,
   Camera,
-  Zap,
-  User,
 } from "lucide-react";
 
 import {
@@ -28,6 +26,7 @@ import {
   useDeleteTool,
   useListBoxes,
   getGetBoxQueryKey,
+  getListBoxesQueryKey,
   useUpdateBox,
   useDeleteBox,
 } from "@workspace/api-client-react";
@@ -44,7 +43,6 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Ellipsis, Undo2, ArrowUpRight, Search, X } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -94,7 +92,6 @@ export default function BoxDetail() {
   } = useGetBox(boxId, {
     query: { enabled: !!boxId, queryKey: getGetBoxQueryKey(boxId) },
   });
-  const { data: boxes } = useListBoxes();
 
   // Mutations
   const createTool = useCreateTool();
@@ -127,6 +124,9 @@ export default function BoxDetail() {
   const [addToolOpen, setAddToolOpen] = useState(false);
   const [editToolId, setEditToolId] = useState<number | null>(null);
   const [moveToolId, setMoveToolId] = useState<number | null>(null);
+  const { data: boxes } = useListBoxes({
+    query: { queryKey: getListBoxesQueryKey(), enabled: moveToolId !== null },
+  });
   const [deleteToolId, setDeleteToolId] = useState<number | null>(null);
   const [editBoxOpen, setEditBoxOpen] = useState(false);
   const [deleteBoxOpen, setDeleteBoxOpen] = useState(false);
@@ -171,49 +171,23 @@ export default function BoxDetail() {
     null,
   );
 
-  const resizeImage = (
-    file: File,
-    maxPx = 1024,
-    quality = 0.82,
-  ): Promise<Blob> =>
-    new Promise((resolve, reject) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
-        const w = Math.round(img.width * scale);
-        const h = Math.round(img.height * scale);
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
-        canvas.toBlob(
-          (blob) =>
-            blob ? resolve(blob) : reject(new Error("Canvas toBlob failed")),
-          "image/jpeg",
-          quality,
-        );
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Image load failed"));
-      };
-      img.src = url;
-    });
-
   const [savingBoxImage, setSavingBoxImage] = useState(false);
   async function saveBoxImage(file: File) {
     setSavingBoxImage(true);
     try {
       const form = new FormData();
       form.append("image", await resizeImage(file), "kiste.jpg");
-      const result = await fetch(import.meta.env.BASE_URL + "api/boxes/" + boxId + "/image", {method: "POST", body: form});
+      const result = await fetch(
+        import.meta.env.BASE_URL + "api/boxes/" + boxId + "/image",
+        { method: "POST", body: form },
+      );
       if (!result.ok) throw new Error("Upload fehlgeschlagen");
       await queryClient.invalidateQueries();
       toast.success("Kistenbild gespeichert");
     } catch {
-      toast.error("Das Bild konnte nicht gespeichert werden. Bitte versuche eine andere Bilddatei.");
+      toast.error(
+        "Das Bild konnte nicht gespeichert werden. Bitte versuche eine andere Bilddatei.",
+      );
     } finally {
       setSavingBoxImage(false);
     }
@@ -406,12 +380,24 @@ export default function BoxDetail() {
             <div className="box-heading">
               <div>
                 <h1>{box.name}</h1>
-                <label className="box-photo-action">{savingBoxImage ? "Bild wird gespeichert …" : box.imageUrl ? "Kistenbild ändern" : "Kistenbild hinzufügen"}
-                <input type="file" accept="image/*" disabled={savingBoxImage} className="sr-only" onChange={event => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = "";
-                  if(file) void saveBoxImage(file);
-                }} /></label>
+                <label className="box-photo-action">
+                  {savingBoxImage
+                    ? "Bild wird gespeichert …"
+                    : box.imageUrl
+                      ? "Kistenbild ändern"
+                      : "Kistenbild hinzufügen"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={savingBoxImage}
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (file) void saveBoxImage(file);
+                    }}
+                  />
+                </label>
                 {box.description && <p>{box.description}</p>}
               </div>
               <button

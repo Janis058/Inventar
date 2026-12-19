@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   useListBoxes,
+  getListBoxesQueryKey,
   useCreateBox,
   useListTools,
   type Tool,
@@ -231,7 +232,9 @@ export default function Home() {
     isLoading: boxesLoading,
     isError: boxError,
     refetch: retryBoxes,
-  } = useListBoxes();
+  } = useListBoxes({
+    query: { queryKey: getListBoxesQueryKey(), enabled: home },
+  });
   const {
     data: tools = [],
     isLoading: toolsLoading,
@@ -264,7 +267,9 @@ export default function Home() {
   const matches = (text: string) =>
     words.every((w) => normalize(text).includes(w));
   const active = tools.filter((t) => t.inUse).sort(lastLoan);
-  const imageCount = tools.filter((t) => t.imageUrl).length + boxes.filter(b => b.imageUrl).length;
+  const imageCount =
+    tools.filter((t) => t.imageUrl).length +
+    boxes.filter((b) => b.imageUrl).length;
   const counts = new Map<number, number>();
   for (const t of active) counts.set(t.boxId, (counts.get(t.boxId) ?? 0) + 1);
   const results = (loans ? active : tools).filter(
@@ -276,9 +281,9 @@ export default function Home() {
   if (!loans) results.sort((a, b) => collator.compare(a.name, b.name));
   const shown = boxes
     .filter((b) => !searching || matches([b.name, b.description].join(" ")))
-    .sort((a,b) => collator.compare(a.name,b.name));
-  const loading = boxesLoading || toolsLoading,
-    error = boxError || toolError,
+    .sort((a, b) => collator.compare(a.name, b.name));
+  const loading = (home && boxesLoading) || toolsLoading,
+    error = (home && boxError) || toolError,
     ready = !loading && !error;
   const title = home ? "Was suchst du?" : loans ? "Nutzen" : "Werkzeuge";
   const placeholder = home
@@ -453,7 +458,13 @@ export default function Home() {
                           href={"/boxes/" + b.id}
                           className="case-link"
                         >
-                          {b.imageUrl && <img className="box-thumbnail" src={b.imageUrl} alt="" />}
+                          {b.imageUrl && (
+                            <img
+                              className="box-thumbnail"
+                              src={b.imageUrl}
+                              alt=""
+                            />
+                          )}
                           <div className="case-main">
                             <h3>{b.name}</h3>
                             {b.description && <p>{b.description}</p>}

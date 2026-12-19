@@ -44,7 +44,12 @@ sqlite.exec(`
 
 // Do not silently swallow migration failures. The original schema has
 // user_version 0 and may already contain some of these columns.
-if (!sqlite.prepare("PRAGMA table_info(boxes)").all().some(col => col.name === "image_url")) {
+if (
+  !sqlite
+    .prepare("PRAGMA table_info(boxes)")
+    .all()
+    .some((col) => col.name === "image_url")
+) {
   sqlite.exec("ALTER TABLE boxes ADD COLUMN image_url TEXT");
 }
 const columns = new Set(
@@ -65,6 +70,8 @@ for (const [name, definition] of [
 sqlite.exec(
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_tools_nummer ON tools(nummer)",
 );
+
+sqlite.exec("CREATE INDEX IF NOT EXISTS idx_tools_box_id ON tools(box_id)");
 
 // Assign random 5-digit numbers to any existing tools that don't have one
 const toolsWithoutNummer = sqlite

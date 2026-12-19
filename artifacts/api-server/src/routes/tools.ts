@@ -1,3 +1,4 @@
+import { generateNummer } from "../lib/tool-number";
 import { discard } from "../lib/trash";
 import { Router, type IRouter } from "express";
 import { and, eq, isNull } from "drizzle-orm";
@@ -18,22 +19,6 @@ import {
 } from "@workspace/api-zod";
 
 import { TOOL_SELECT_SQL, getToolRow, type ToolRow } from "../lib/tool-query";
-
-/** Generate a unique 5-digit tool number (10000–99999). */
-function generateNummer(
-  sqlt: (typeof import("@workspace/db"))["sqlite"],
-): number {
-  for (let i = 0; i < 200; i++) {
-    const n = Math.floor(Math.random() * 90000) + 10000;
-    const existing = sqlt
-      .prepare(
-        `SELECT nummer FROM tools WHERE nummer = ? UNION ALL SELECT nummer FROM trash_numbers WHERE nummer = ?`,
-      )
-      .get(n, n);
-    if (!existing) return n;
-  }
-  throw new Error("Konnte keine eindeutige Werkzeugnummer generieren");
-}
 
 const router: IRouter = Router();
 
@@ -102,7 +87,7 @@ router.post("/tools", async (req, res): Promise<void> => {
   }
 
   const now = new Date().toISOString();
-  const nummer = generateNummer(sqlite);
+  const nummer = generateNummer();
   const [tool] = await db
     .insert(toolsTable)
     .values({ ...parsed.data, nummer, createdAt: now })
