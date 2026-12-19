@@ -532,3 +532,87 @@
   margin-top: -8px;
   font-size: 13px;
 }
+
+/* Werkstatt */
+.adm {
+  --ink: #192d29;
+  --sub: #586964;
+  --line: var(--rule);
+  --accent: #13564c;
+}
+.adm .adm-feature,
+.adm .up-heading,
+.adm .adm-lock {
+  background: var(--deep);
+}
+.adm .adm-lock,
+.adm .adm-featureLabel {
+  color: #ffd0a8;
+}
+.adm .adm-feature p {
+  color: #daeae4;
+}
+.adm .adm-primary {
+  color: white;
+}
+.adm button.adm-primary {
+  color: #fff;
+}
+.adm button.adm-primary:hover {
+  background: #083e37;
+}
+.adm .adm-feature .adm-primary {
+  color: var(--deep);
+  background: #fff;
+}
+.adm .adm-feature .adm-primary:hover {
+  background: #edf6f0;
+}
+.adm .adm-identity svg,
+.adm .adm-version {
+  color: var(--pine);
+}
+.adm nav button[aria-current] {
+  background: #e6f1eb;
+  color: var(--pine);
+}
+.adm-card,
+.adm-feature,
+.adm-layout aside,
+.adm-entry {
+  border-radius: var(--round);
+  box-shadow: none;
+}
+.adm-top h1,
+.adm-entry h1 {
+  letter-spacing: -0.04em;
+}
+.adm input:focus-visible {
+  outline-color: var(--pine);
+}
+@media (min-width: 821px) {
+  .adm-layout {
+    max-width: 1278px;
+    gap: 30px;
+    padding-top: 30px;
+  }
+  .adm-layout aside {
+    top: 102px;
+  }
+}
+@media (max-width: 720px) {
+  .adm-layout {
+    padding-top: 16px;
+  }
+  .adm nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .adm aside nav button {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 9px;
+    font-size: 13px;
+    gap: 9px;
+  }
+}

@@ -2,7 +2,8 @@ import { useState, useEffect, type FormEvent, type ReactNode } from "react";
 import {
   Wrench,
   Settings,
-  ArrowLeft,
+  LayoutDashboard,
+  ArrowRightLeft,
   ArrowRight,
   Loader2,
   Eye,
@@ -15,7 +16,9 @@ import "@/pages/admin.css";
 
 export function Shell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
-  const settings = location.replace(/\/$/, "") === "/einstellungen";
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [location]);
   const [state, setState] = useState<Session>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -87,33 +90,58 @@ export function Shell({ children }: { children: ReactNode }) {
   const ready = state && !state.setup;
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
-      <header className="sticky top-0 z-30 border-b bg-card">
-        <div className="container mx-auto px-4 h-16 flex items-center gap-2">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="bg-primary text-primary-foreground p-2 rounded-md">
-              <Wrench className="w-5 h-5" />
-            </div>
-            <span className="font-bold text-base sm:text-xl tracking-tight text-foreground">
-              Lagerinventar
-            </span>
+      <header className="shelf-head">
+        <div className="wrap shelf-bar">
+          <Link href="/" className="wordmark">
+            <img
+              src={import.meta.env.BASE_URL + "favicon.svg"}
+              width="33"
+              height="33"
+              alt=""
+            />
+            Lagerinventar
           </Link>
           {ready && (
-            <Link
-              href={settings ? "/" : "/einstellungen"}
-              className="ml-auto inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold border rounded-md px-2 sm:px-3 py-2 hover:bg-muted"
-            >
-              {settings ? (
-                <>
-                  <ArrowLeft size={16} />
-                  Inventar
-                </>
-              ) : (
-                <>
-                  <Settings size={16} />
-                  Einstellungen
-                </>
-              )}
-            </Link>
+            <>
+              <nav aria-label="Hauptnavigation">
+                <Link
+                  href="/"
+                  aria-current={
+                    location === "/" || location.startsWith("/boxes/")
+                      ? "page"
+                      : undefined
+                  }
+                >
+                  <LayoutDashboard />
+                  Übersicht
+                </Link>
+                <Link
+                  href="/werkzeuge"
+                  aria-current={location === "/werkzeuge" ? "page" : undefined}
+                >
+                  <Wrench />
+                  Werkzeuge
+                </Link>
+                <Link
+                  href="/ausleihen"
+                  aria-current={location === "/ausleihen" ? "page" : undefined}
+                >
+                  <ArrowRightLeft />
+                  Ausleihen
+                </Link>
+              </nav>
+              <Link
+                href="/einstellungen"
+                className="gear"
+                aria-label="Einstellungen"
+                aria-current={
+                  location === "/einstellungen" ? "page" : undefined
+                }
+              >
+                <Settings />
+                <span>Einstellungen</span>
+              </Link>
+            </>
           )}
         </div>
       </header>

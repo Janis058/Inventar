@@ -28,6 +28,10 @@ export function useLoan() {
           toast.error("Ausleihe konnte nicht aktualisiert werden.");
         }
       },
+      onSuccess: (tool) =>
+        toast.success(
+          tool.inUse ? "Werkzeug ausgeliehen" : "Werkzeug zurückgegeben",
+        ),
       onSettled: () => cache.invalidateQueries(),
     },
   });

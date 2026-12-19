@@ -6,7 +6,7 @@ import { Shell } from "@/components/layout/Shell";
 import { lazy, Suspense } from "react";
 const Settings = lazy(() => import("@/pages/Settings"));
 import Home from "@/pages/Home";
-import BoxDetail from "@/pages/BoxDetail";
+const BoxDetail = lazy(() => import("@/pages/BoxDetail"));
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -35,8 +35,26 @@ function Router() {
             <Settings />
           </Suspense>
         </Route>
-        <Route path="/" component={Home} />
-        <Route path="/boxes/:id" component={BoxDetail} />
+        <Route path="/">
+          <Home key="/" />
+        </Route>
+        <Route path="/werkzeuge">
+          <Home key="/werkzeuge" />
+        </Route>
+        <Route path="/ausleihen">
+          <Home key="/ausleihen" />
+        </Route>
+        <Route path="/boxes/:id">
+          <Suspense
+            fallback={
+              <p className="blank" role="status">
+                Kiste wird geladen …
+              </p>
+            }
+          >
+            <BoxDetail />
+          </Suspense>
+        </Route>
         <Route component={NotFound} />
       </Switch>
     </Shell>

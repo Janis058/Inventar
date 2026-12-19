@@ -1,5 +1,6 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shelf.css";
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
@@ -39,102 +40,85 @@
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-destructive-border: var(--destructive-border);
 
-  --font-sans: system-ui, "Segoe UI", sans-serif;
+  --font-sans: "DM Sans", system-ui, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
-  
-  --animate-stagger-1: stagger 0.4s 0.1s both;
-  --animate-stagger-2: stagger 0.4s 0.2s both;
-  --animate-stagger-3: stagger 0.4s 0.3s both;
-  --animate-stagger-4: stagger 0.4s 0.4s both;
-  --animate-stagger-5: stagger 0.4s 0.5s both;
-}
-
-@keyframes stagger {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 :root {
-  --background: 216 20% 98%; /* Light slate background */
-  --foreground: 220 30% 15%; /* Deep steel text */
-  
+  --background: 140 12% 96%;
+  --foreground: 161 21% 13%;
+
   --border: 216 15% 85%;
   --input: 216 15% 85%;
-  --ring: 24 100% 50%; /* Safety Orange */
-  
+  --ring: 166 65% 22%;
+
   --card: 0 0% 100%;
   --card-foreground: 220 30% 15%;
   --card-border: 216 15% 85%;
-  
+
   --popover: 0 0% 100%;
   --popover-foreground: 220 30% 15%;
   --popover-border: 216 15% 85%;
-  
-  --primary: 24 100% 50%; /* Safety Orange */
+
+  --primary: 166 65% 22%; /* Safety Orange */
   --primary-foreground: 0 0% 100%;
   --primary-border: 24 100% 45%;
-  
+
   --secondary: 215 25% 25%; /* Steel Blue */
   --secondary-foreground: 0 0% 100%;
   --secondary-border: 215 25% 20%;
-  
+
   --muted: 216 15% 92%;
-  --muted-foreground: 215 15% 45%;
+  --muted-foreground: 163 8% 38%;
   --muted-border: 216 15% 88%;
-  
+
   --accent: 216 15% 92%;
   --accent-foreground: 215 25% 25%;
   --accent-border: 216 15% 85%;
-  
-  --destructive: 0 84% 60%;
+
+  --destructive: 4 70% 42%;
   --destructive-foreground: 0 0% 100%;
   --destructive-border: 0 84% 50%;
 
-  --radius: 0.25rem; /* Sharp industrial corners */
+  --radius: 0.5rem;
 }
 
 .dark {
   --background: 220 30% 10%; /* Dark steel background */
-  --foreground: 216 20% 90%; 
-  
+  --foreground: 216 20% 90%;
+
   --border: 215 25% 20%;
   --input: 215 25% 20%;
-  --ring: 24 100% 50%;
-  
+  --ring: 166 65% 22%;
+
   --card: 215 25% 14%;
   --card-foreground: 216 20% 90%;
   --card-border: 215 25% 20%;
-  
+
   --popover: 215 25% 14%;
   --popover-foreground: 216 20% 90%;
   --popover-border: 215 25% 20%;
-  
-  --primary: 24 100% 50%;
+
+  --primary: 166 65% 22%;
   --primary-foreground: 0 0% 100%;
   --primary-border: 24 100% 40%;
-  
+
   --secondary: 215 25% 25%;
   --secondary-foreground: 216 20% 90%;
   --secondary-border: 215 25% 20%;
-  
+
   --muted: 215 25% 18%;
   --muted-foreground: 216 15% 65%;
   --muted-border: 215 25% 22%;
-  
+
   --accent: 215 25% 20%;
   --accent-foreground: 216 20% 90%;
   --accent-border: 215 25% 25%;
-  
+
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
   --destructive-border: 0 84% 50%;
@@ -149,9 +133,3 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
-
-.stagger-1 { animation: var(--animate-stagger-1); }
-.stagger-2 { animation: var(--animate-stagger-2); }
-.stagger-3 { animation: var(--animate-stagger-3); }
-.stagger-4 { animation: var(--animate-stagger-4); }
-.stagger-5 { animation: var(--animate-stagger-5); }
