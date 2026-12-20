@@ -182,7 +182,6 @@ function toolLink(tool: Tool) {
   );
 }
 function ToolTable({ items, title }: { items: Tool[]; title: string }) {
-  const [limit, setLimit] = useState(40);
   const { toggleInUse, loanPending } = useLoan();
   return (
     <section className="table-area">
@@ -197,7 +196,7 @@ function ToolTable({ items, title }: { items: Tool[]; title: string }) {
           <span>Status</span>
           <span>Aktion</span>
         </div>
-        {items.slice(0, limit).map((t) => (
+        {items.map((t) => (
           <div key={t.id} className="tool-columns">
             {toolLink(t)}
             <div className="tool-state">
@@ -217,11 +216,6 @@ function ToolTable({ items, title }: { items: Tool[]; title: string }) {
             </button>
           </div>
         ))}
-        {limit < items.length && (
-          <button className="see-all" onClick={() => setLimit((l) => l + 40)}>
-            Weitere Werkzeuge anzeigen
-          </button>
-        )}
       </div>
     </section>
   );

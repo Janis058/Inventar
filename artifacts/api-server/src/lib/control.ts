@@ -3,7 +3,7 @@ import { dbPath } from "@workspace/db";
 import { dirname, join } from "node:path";
 import { mkdirSync } from "node:fs";
 
-export const APP_VERSION = "2.4.4";
+export const APP_VERSION = "2.4.5";
 export const root = dirname(dbPath);
 export const vault = join(root, "backups");
 mkdirSync(vault, { recursive: true, mode: 0o700 });
