@@ -27,6 +27,7 @@ export interface BoxSummary {
 }
 
 export interface Tool {
+  quantity: number;
   id: number;
   /** Unique 5-digit tool number (10000–99999) */
   nummer: number;
@@ -69,6 +70,7 @@ export interface BoxUpdate {
 }
 
 export interface ToolInput {
+  quantity?: number;
   /** @minLength 1 */
   name: string;
   boxId: number;
@@ -76,6 +78,7 @@ export interface ToolInput {
 }
 
 export interface ToolUpdate {
+  quantity?: number;
   /** @minLength 1 */
   name?: string;
   boxId?: number;
@@ -86,6 +89,7 @@ export interface ToolUpdate {
 }
 
 export interface ToolSearchResult {
+  quantity: number;
   id: number;
   /** Unique 5-digit tool number (10000–99999) */
   nummer: number;

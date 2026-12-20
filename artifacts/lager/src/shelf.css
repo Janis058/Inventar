@@ -1155,3 +1155,12 @@ select {
 .search-home .board-title .add-box {
   margin-left: auto;
 }
+
+.quantity {
+  display: inline-block;
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 8px;
+  white-space: nowrap;
+}

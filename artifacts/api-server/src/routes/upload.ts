@@ -148,6 +148,7 @@ router.post(
       name: clean(row.Name ?? row.name ?? row.Werkzeug),
       box: clean(row.Kiste ?? row.Box ?? row.boxName ?? row.box),
       notes: clean(row.Notizen ?? row.notes ?? row.Notes),
+      quantity: Number(row.Stückzahl ?? row.quantity ?? 1),
       number: clean(row.Nummer ?? row.nummer),
     }));
     const valid = /^[1-9][0-9]{4}$/;
@@ -188,11 +189,15 @@ router.post(
         "INSERT INTO boxes (name, created_at) VALUES (?, ?)",
       );
       const addTool = sqlite.prepare(
-        "INSERT INTO tools (name, box_id, notes, nummer, created_at) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO tools (name, box_id, notes, nummer, created_at, quantity) VALUES (?, ?, ?, ?, ?, ?)",
       );
       for (const e of entries) {
         const issue = (text: string) =>
           errors.push("Zeile " + e.line + " · " + text);
+        if (!Number.isInteger(e.quantity) || e.quantity < 1 || e.quantity > 2147483647) {
+          issue("Ungültige Stückzahl.");
+          continue;
+        }
         if (!e.name || !e.box) {
           issue("Name oder Kiste fehlt.");
           continue;
@@ -229,7 +234,7 @@ router.post(
           boxId = Number(addBox.run(e.box, now).lastInsertRowid);
           boxes.set(label, boxId);
         }
-        addTool.run(e.name, boxId, e.notes || null, nummer, now);
+        addTool.run(e.name, boxId, e.notes || null, nummer, now, e.quantity);
         existing.add(key);
         byNumber.set(nummer, key);
         imported++;

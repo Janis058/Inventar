@@ -32,7 +32,7 @@ router.get(
 
     const rows = sqlite
       .prepare(
-        `SELECT t.name AS "Name", b.name AS "Kiste", t.notes AS "Notizen", t.nummer AS "Nummer"
+        `SELECT t.name AS "Name", b.name AS "Kiste", t.notes AS "Notizen", t.nummer AS "Nummer", t.quantity AS "Stückzahl"
        FROM tools t
        LEFT JOIN boxes b ON t.box_id = b.id
        ORDER BY b.name, t.name`,
@@ -45,7 +45,7 @@ router.get(
     }[];
 
     const ws = XLSX.utils.json_to_sheet(rows, {
-      header: ["Name", "Kiste", "Notizen", "Nummer"],
+      header: ["Name", "Kiste", "Notizen", "Nummer", "Stückzahl"],
     });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Werkzeuge");

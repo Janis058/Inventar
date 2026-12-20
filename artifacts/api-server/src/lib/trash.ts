@@ -11,6 +11,7 @@ type Box = {
   created_at: string;
 };
 type Tool = {
+  quantity?: number;
   id: number;
   name: string;
   box_id: number;
@@ -120,7 +121,7 @@ export function undo(key: string) {
         .run(box.id, box.name, box.description, box.created_at, box.image_url ?? null);
     }
     const insert = sqlite.prepare(
-      "INSERT INTO tools(id,name,box_id,nummer,notes,image_url,created_at,in_use,in_use_since,in_use_by) VALUES(?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO tools(id,name,box_id,nummer,notes,image_url,created_at,in_use,in_use_since,in_use_by,quantity) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
     );
     for (const t of tools)
       insert.run(
@@ -134,6 +135,7 @@ export function undo(key: string) {
         t.in_use,
         t.in_use_since,
         t.in_use_by,
+        t.quantity ?? 1,
       );
     sqlite.prepare("DELETE FROM trash WHERE id=?").run(key);
     return true;

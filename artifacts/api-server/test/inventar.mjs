@@ -187,6 +187,12 @@ test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung 
     notes: "Test",
   });
   const key = "tools/" + tool.id;
+  assert.equal(tool.quantity, 1);
+  assert.equal((await api(key, "PATCH", {quantity: 10})).quantity, 10);
+  for (const quantity of [0, -1, 1.5, "10", null, 2147483648]) {
+    assert.equal((await request(key, "PATCH", {quantity})).status, 400);
+    assert.equal((await request("tools", "POST", {name: "Ungültig", boxId: box.id, quantity})).status, 400);
+  }
   const results = await Promise.all(
     ["A", "B"].map((inUseBy) =>
       request(key, "PATCH", { inUse: true, inUseBy }),
@@ -196,6 +202,7 @@ test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung 
   const loan = await results.find((r) => r.ok).json();
   assert.ok(loan.inUseSince && loan.inUseBy);
   function check(row) {
+    assert.equal(row.quantity, 10);
     assert.equal(row.inUse, true);
     assert.equal(row.inUseBy, loan.inUseBy);
     assert.equal(row.inUseSince, loan.inUseSince);
@@ -219,6 +226,8 @@ test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung 
   check(await api(key));
 
   const exported = await api("export");
+  const exportedWorkbook = XLSX.read(exported, {type:"buffer"});
+  assert.equal(XLSX.utils.sheet_to_json(exportedWorkbook.Sheets[exportedWorkbook.SheetNames[0]])[0].Stückzahl, 10);
   const full = await unzipper.Open.buffer(await api("backup?format=zip"));
   const entry = (name) => full.files.find((f) => f.path === name).buffer();
   assert.deepEqual(await entry(withImage.imageUrl.slice(5)), png);
@@ -238,6 +247,7 @@ test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung 
       assert.equal(saved.in_use_by, loan.inUseBy);
       assert.equal(saved.in_use_since, loan.inUseSince);
       assert.equal(saved.notes, "Test");
+      assert.equal(saved.quantity, 10);
     } finally {
       db.close();
     }
@@ -295,6 +305,7 @@ test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung 
   assert.equal((await upload(exported)).imported, 0);
   await post("trash/" + trash.id + "/restore");
   assert.equal((await api(key)).imageUrl, withImage.imageUrl);
+  assert.equal((await api(key)).quantity, 10);
   await api("boxes/" + box.id, "DELETE");
   const group = (await admin()).trash[0];
   assert.equal(group.kind, "box");
@@ -308,6 +319,7 @@ test("Version 2.3.1 – Ersteinrichtung, Ausleihe, Sicherung, Wiederherstellung 
   );
   await post("backups/" + id + "/restore", { confirm: "WIEDERHERSTELLEN" });
   assert.equal((await api(key)).name, tool.name);
+  assert.equal((await api(key)).quantity, 10);
   assert.deepEqual(await api(withImage.imageUrl.slice(5)), png);
   await post("retention", { weeks: 4 });
   assert.equal((await admin()).retention, 4);
@@ -481,4 +493,22 @@ test("Versionswechsel wird genau einmal protokolliert", async (t) => {
     "Versionswechsel von 2.2.0 auf " + initial.version,
   );
   assert.ok(next[0].stamp > 0);
+});
+
+test("Bestehende Werkzeuge bekommen bei der Migration ein Stück", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "inventar-quantity-"));
+  const old = new DatabaseSync(join(dir, "lager.db"));
+  old.exec(`
+    CREATE TABLE boxes(id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT, created_at TEXT NOT NULL);
+    CREATE TABLE tools(id INTEGER PRIMARY KEY, name TEXT NOT NULL, box_id INTEGER NOT NULL REFERENCES boxes(id), image_url TEXT, notes TEXT, created_at TEXT NOT NULL);
+    INSERT INTO boxes VALUES(1, 'Altbestand', NULL, '2026-01-01');
+    INSERT INTO tools VALUES(1, 'Bleistift', 1, NULL, 'vorhanden', '2026-01-01');
+  `);
+  old.close();
+  const url = await start(t, dir);
+  const response = await fetch(url + "tools/1");
+  assert.equal(response.status, 200);
+  const tool = await response.json();
+  assert.equal(tool.quantity, 1);
+  assert.equal(tool.notes, "vorhanden");
 });

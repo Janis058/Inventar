@@ -69,6 +69,11 @@ import {
 
 // --- Schemas ---
 const toolSchema = z.object({
+  quantity: z.coerce
+    .number()
+    .int("Bitte eine ganze Stückzahl eingeben.")
+    .min(1, "Mindestens 1 Stück.")
+    .max(2147483647),
   name: z.string().min(1, "Name ist erforderlich"),
   notes: z.string().optional(),
 });
@@ -134,11 +139,11 @@ export default function BoxDetail() {
   // Forms
   const createToolForm = useForm<ToolFormValues>({
     resolver: zodResolver(toolSchema),
-    defaultValues: { name: "", notes: "" },
+    defaultValues: { name: "", notes: "", quantity: 1 },
   });
   const editToolForm = useForm<ToolFormValues>({
     resolver: zodResolver(toolSchema),
-    defaultValues: { name: "", notes: "" },
+    defaultValues: { name: "", notes: "", quantity: 1 },
   });
   const moveToolForm = useForm<z.infer<typeof moveToolSchema>>({
     resolver: zodResolver(moveToolSchema),
@@ -152,7 +157,11 @@ export default function BoxDetail() {
   });
 
   const openEditTool = (tool: any) => {
-    editToolForm.reset({ name: tool.name, notes: tool.notes || "" });
+    editToolForm.reset({
+      name: tool.name,
+      notes: tool.notes || "",
+      quantity: tool.quantity ?? 1,
+    });
     setEditToolId(tool.id);
   };
 
@@ -491,6 +500,9 @@ export default function BoxDetail() {
                       <div>
                         <strong>{tool.name}</strong>{" "}
                         <span className="serial">#{tool.nummer}</span>
+                        <span className="quantity">
+                          {tool.quantity ?? 1} Stk.
+                        </span>
                       </div>
                       {tool.notes && <small>{tool.notes}</small>}
                     </div>
@@ -618,6 +630,25 @@ export default function BoxDetail() {
               />
               <FormField
                 control={createToolForm.control}
+                name="quantity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stückzahl</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={2147483647}
+                        step={1}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={createToolForm.control}
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
@@ -676,6 +707,25 @@ export default function BoxDetail() {
                     <FormLabel>Bezeichnung</FormLabel>
                     <FormControl>
                       <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editToolForm.control}
+                name="quantity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stückzahl</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={2147483647}
+                        step={1}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

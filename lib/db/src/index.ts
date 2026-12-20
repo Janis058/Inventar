@@ -59,6 +59,7 @@ const columns = new Set(
     .map((row) => row.name),
 );
 for (const [name, definition] of [
+  ["quantity", "INTEGER NOT NULL DEFAULT 1 CHECK(quantity >= 1 AND quantity <= 2147483647)"],
   ["nummer", "INTEGER"],
   ["in_use", "INTEGER NOT NULL DEFAULT 0"],
   ["in_use_by", "TEXT"],

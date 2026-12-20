@@ -171,6 +171,7 @@ function toolLink(tool: Tool) {
       <Photo tool={tool} />
       <span>
         <strong>{tool.name}</strong>
+        <span className="quantity">{tool.quantity ?? 1} Stk.</span>
         <small>
           {tool.boxName} <span className="serial">#{tool.nummer}</span>
         </small>

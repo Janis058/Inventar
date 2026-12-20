@@ -6,6 +6,7 @@ import { boxesTable } from "./boxes";
 export const toolsTable = sqliteTable("tools", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   nummer: integer("nummer").unique(),
+  quantity: integer("quantity").notNull().default(1),
   name: text("name").notNull(),
   boxId: integer("box_id")
     .notNull()

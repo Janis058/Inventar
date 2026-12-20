@@ -64,6 +64,7 @@ export const GetBoxResponse = zod.object({
   "tools": zod.array(zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string().nullish(),
@@ -121,6 +122,7 @@ export const ListToolsQueryParams = zod.object({
 export const ListToolsResponseItem = zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string().nullish(),
@@ -141,6 +143,7 @@ export const ListToolsResponse = zod.array(ListToolsResponseItem)
 
 
 export const CreateToolBody = zod.object({
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string().min(1),
   "boxId": zod.int(),
   "notes": zod.string().optional()
@@ -149,6 +152,7 @@ export const CreateToolBody = zod.object({
 export const CreateToolResponse = zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string().nullish(),
@@ -171,6 +175,7 @@ export const SearchToolsQueryParams = zod.object({
 export const SearchToolsResponseItem = zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string(),
@@ -193,6 +198,7 @@ export const GetToolParams = zod.object({
 export const GetToolResponse = zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string().nullish(),
@@ -216,6 +222,7 @@ export const UpdateToolParams = zod.object({
 
 
 export const UpdateToolBody = zod.object({
+  "quantity": zod.int().min(1).max(2147483647).optional(),
   "name": zod.string().min(1).optional(),
   "boxId": zod.int().optional(),
   "notes": zod.string().optional(),
@@ -227,6 +234,7 @@ export const UpdateToolBody = zod.object({
 export const UpdateToolResponse = zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string().nullish(),
@@ -258,6 +266,7 @@ export const GetStatsResponse = zod.object({
   "recentTools": zod.array(zod.object({
   "id": zod.int(),
   "nummer": zod.int().describe('Unique 5-digit tool number (10000–99999)'),
+  "quantity": zod.int().min(1).max(2147483647).default(1),
   "name": zod.string(),
   "boxId": zod.int(),
   "boxName": zod.string().nullish(),

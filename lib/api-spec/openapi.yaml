@@ -320,6 +320,11 @@ components:
       type: object
       required: [id, nummer, name, boxId, inUse, createdAt]
       properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          default: 1
         id:
           type: integer
         nummer:
@@ -348,6 +353,11 @@ components:
       type: object
       required: [name, boxId]
       properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          default: 1
         name:
           type: string
           minLength: 1
@@ -359,6 +369,10 @@ components:
     ToolUpdate:
       type: object
       properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
         name:
           type: string
           minLength: 1
@@ -377,6 +391,11 @@ components:
       type: object
       required: [id, nummer, name, boxId, boxName, inUse, createdAt]
       properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          default: 1
         id:
           type: integer
         nummer:
