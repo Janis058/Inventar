@@ -500,9 +500,9 @@ export default function BoxDetail() {
                       <div>
                         <strong>{tool.name}</strong>{" "}
                         <span className="serial">#{tool.nummer}</span>
-                        <span className="quantity">
-                          {tool.quantity ?? 1} Stk.
-                        </span>
+                        {(tool.quantity ?? 1) > 1 && (
+                          <span className="quantity">{tool.quantity} Stk.</span>
+                        )}
                       </div>
                       {tool.notes && <small>{tool.notes}</small>}
                     </div>
